@@ -1,0 +1,3129 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AURA Events - ระบบจองวันกิจกรรมและงานอีเว้นท์ระดับพรีเมียม</title>
+  
+  <!-- Google Fonts: Plus Jakarta Sans & Prompt for Thai -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Canvas Confetti & QR Code Library -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+
+  <style>
+    /* ==========================================================================
+       CSS DESIGN TOKENS & RESET
+       ========================================================================= */
+    :root {
+      --font-main: 'Plus Jakarta Sans', 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-th: 'Prompt', 'Plus Jakarta Sans', sans-serif;
+      
+      /* Color Palette (Dark Theme Default) */
+      --bg-primary: #0a0c16;
+      --bg-secondary: #111427;
+      --bg-tertiary: #191e38;
+      --bg-card: rgba(22, 27, 52, 0.75);
+      --bg-card-hover: rgba(31, 38, 73, 0.9);
+      --bg-glass: rgba(16, 20, 42, 0.65);
+      --border-glass: rgba(255, 255, 255, 0.1);
+      --border-focus: rgba(139, 92, 246, 0.5);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --text-inverse: #090d16;
+
+      --accent-primary: #8b5cf6;
+      --accent-primary-hover: #7c3aed;
+      --accent-secondary: #06b6d4;
+      --accent-secondary-hover: #0891b2;
+      --accent-pink: #ec4899;
+      --accent-amber: #f59e0b;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      
+      --gradient-primary: linear-gradient(135deg, #8b5cf6 0%, #d946ef 50%, #06b6d4 100%);
+      --gradient-card: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 100%);
+      --gradient-glow: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.25) 0%, transparent 70%);
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 28px;
+      --radius-full: 9999px;
+
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
+      --shadow-glow: 0 0 30px rgba(139, 92, 246, 0.35);
+
+      --transition-fast: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-smooth: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-bounce: 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f4f6fb;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #e8ecf5;
+      --bg-card: rgba(255, 255, 255, 0.85);
+      --bg-card-hover: rgba(255, 255, 255, 0.98);
+      --bg-glass: rgba(255, 255, 255, 0.75);
+      --border-glass: rgba(0, 0, 0, 0.08);
+      --border-focus: rgba(139, 92, 246, 0.4);
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --text-inverse: #ffffff;
+
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.12);
+      --shadow-glow: 0 0 25px rgba(139, 92, 246, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      font-family: var(--font-main);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(139, 92, 246, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(6, 182, 212, 0.1) 0%, transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(236, 72, 153, 0.05) 0%, transparent 60%);
+      background-attachment: fixed;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-primary);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--bg-tertiary);
+      border-radius: 4px;
+      border: 2px solid var(--bg-primary);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent-primary);
+    }
+
+    /* Typography & Utilities */
+    h1, h2, h3, h4, h5, h6 {
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+      transition: var(--transition-smooth);
+    }
+
+    input, select, textarea {
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 1rem;
+      outline: none;
+      transition: var(--transition-fast);
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.35rem 0.8rem;
+      border-radius: var(--radius-full);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-primary { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.3); }
+    .badge-cyan { background: rgba(6, 182, 212, 0.2); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.3); }
+    .badge-pink { background: rgba(236, 72, 153, 0.2); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.3); }
+    .badge-amber { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-emerald { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-rose { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.3); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.4rem;
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 0.95rem;
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+    }
+    .btn-primary {
+      background: var(--gradient-primary);
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(139, 92, 246, 0.35);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(139, 92, 246, 0.55);
+    }
+    .btn-secondary {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-glass);
+    }
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent-primary);
+      transform: translateY(-2px);
+    }
+    .btn-outline {
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border-glass);
+    }
+    .btn-outline:hover {
+      background: var(--bg-tertiary);
+      border-color: var(--text-primary);
+    }
+    .btn-sm {
+      padding: 0.45rem 0.9rem;
+      font-size: 0.85rem;
+      border-radius: var(--radius-sm);
+    }
+    .btn-lg {
+      padding: 0.95rem 1.8rem;
+      font-size: 1.05rem;
+      border-radius: var(--radius-lg);
+    }
+
+    /* ==========================================================================
+       NAVIGATION BAR
+       ========================================================================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      background: var(--bg-glass);
+      border-bottom: 1px solid var(--border-glass);
+      padding: 1rem 0;
+      transition: var(--transition-smooth);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.4rem;
+      font-weight: 800;
+      background: var(--gradient-primary);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background: var(--gradient-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1.2rem;
+      box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
+    }
+
+    .nav-search {
+      flex: 1;
+      max-width: 450px;
+      position: relative;
+    }
+    .nav-search input {
+      padding-left: 2.75rem;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-full);
+      font-size: 0.9rem;
+    }
+    .nav-search-icon {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    /* ==========================================================================
+       HERO BANNER & CAROUSEL
+       ========================================================================== */
+    .hero-section {
+      padding: 2rem 0 3rem;
+      position: relative;
+    }
+    .hero-banner {
+      position: relative;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      min-height: 480px;
+      display: flex;
+      align-items: flex-end;
+      padding: 3.5rem;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border-glass);
+      background-size: cover;
+      background-position: center;
+      transition: background-image 0.8s ease-in-out;
+    }
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(10, 12, 22, 0.2) 0%, rgba(10, 12, 22, 0.85) 60%, rgba(10, 12, 22, 0.98) 100%);
+      pointer-events: none;
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 750px;
+    }
+    .hero-tags {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .hero-title {
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      font-weight: 800;
+      margin-bottom: 1rem;
+      line-height: 1.15;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1.5rem;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      margin-bottom: 1.8rem;
+    }
+    .hero-meta-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    /* Live Countdown Box */
+    .countdown-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.8rem;
+      background: rgba(16, 20, 42, 0.8);
+      backdrop-filter: blur(12px);
+      padding: 0.6rem 1.2rem;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-glass);
+      margin-bottom: 1.2rem;
+    }
+    .countdown-unit {
+      text-align: center;
+    }
+    .countdown-val {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #67e8f9;
+      line-height: 1;
+    }
+    .countdown-lbl {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    /* Carousel Indicators */
+    .hero-indicators {
+      position: absolute;
+      right: 3rem;
+      bottom: 3.5rem;
+      z-index: 2;
+      display: flex;
+      gap: 0.6rem;
+    }
+    .indicator-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: var(--radius-full);
+      background: rgba(255, 255, 255, 0.3);
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+    .indicator-dot.active {
+      width: 32px;
+      background: var(--accent-primary);
+      box-shadow: 0 0 12px var(--accent-primary);
+    }
+
+    /* ==========================================================================
+       DISCOVERY FILTER & STATS BAR
+       ========================================================================== */
+    .filter-panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-xl);
+      padding: 1.5rem;
+      margin-bottom: 2.5rem;
+      box-shadow: var(--shadow-md);
+    }
+    .category-pills {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      overflow-x: auto;
+      padding-bottom: 1rem;
+      margin-bottom: 1.2rem;
+      border-bottom: 1px solid var(--border-glass);
+    }
+    .category-pills::-webkit-scrollbar {
+      height: 4px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1.2rem;
+      border-radius: var(--radius-full);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-glass);
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+    .pill:hover {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border-color: var(--accent-primary);
+    }
+    .pill.active {
+      background: var(--gradient-primary);
+      color: white;
+      border-color: transparent;
+      box-shadow: 0 4px 15px rgba(139, 92, 246, 0.35);
+      font-weight: 600;
+    }
+
+    .filter-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) auto;
+      gap: 1rem;
+      align-items: center;
+    }
+    .control-group label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .view-toggles {
+      display: flex;
+      background: var(--bg-secondary);
+      padding: 0.3rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-glass);
+      gap: 0.2rem;
+    }
+    .view-btn {
+      padding: 0.5rem 0.8rem;
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .view-btn.active {
+      background: var(--accent-primary);
+      color: white;
+      box-shadow: 0 2px 8px rgba(139, 92, 246, 0.4);
+    }
+
+    /* ==========================================================================
+       EVENT GRID & CARDS
+       ========================================================================== */
+    .events-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 1.8rem;
+      margin-bottom: 4rem;
+    }
+    .event-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      transition: var(--transition-smooth);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .event-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(139, 92, 246, 0.4);
+      box-shadow: var(--shadow-glow), var(--shadow-lg);
+    }
+
+    .card-thumb-wrap {
+      position: relative;
+      height: 200px;
+      overflow: hidden;
+    }
+    .card-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.6s cubic-bezier(0.33, 1, 0.68, 1);
+    }
+    .event-card:hover .card-thumb {
+      transform: scale(1.08);
+    }
+    .card-badges {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      z-index: 2;
+    }
+    .card-fav-btn {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-full);
+      background: rgba(10, 12, 22, 0.65);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-glass);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      z-index: 2;
+      transition: var(--transition-fast);
+    }
+    .card-fav-btn:hover, .card-fav-btn.favorited {
+      color: var(--accent-pink);
+      background: rgba(236, 72, 153, 0.2);
+      border-color: var(--accent-pink);
+    }
+
+    .card-body {
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .card-date {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--accent-secondary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    .card-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 0.6rem;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-location {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-bottom: 1.2rem;
+    }
+
+    /* Capacity Progress Bar */
+    .capacity-wrapper {
+      margin-top: auto;
+      margin-bottom: 1.2rem;
+    }
+    .capacity-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+    .capacity-bar {
+      height: 6px;
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+    .capacity-fill {
+      height: 100%;
+      border-radius: var(--radius-full);
+      background: var(--gradient-primary);
+      transition: width 0.8s ease;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-glass);
+    }
+    .card-price-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+    .card-price-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .card-price {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .card-price span {
+      font-size: 0.85rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       CALENDAR VIEW
+       ========================================================================== */
+    .calendar-container {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-xl);
+      padding: 2rem;
+      margin-bottom: 4rem;
+      box-shadow: var(--shadow-lg);
+    }
+    .calendar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+    }
+    .cal-nav {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .calendar-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.8rem;
+    }
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0.5rem;
+    }
+    .cal-day {
+      min-height: 100px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      padding: 0.6rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      transition: var(--transition-fast);
+      cursor: pointer;
+    }
+    .cal-day:hover {
+      background: var(--bg-tertiary);
+      border-color: var(--accent-primary);
+      transform: translateY(-2px);
+    }
+    .cal-day.other-month {
+      opacity: 0.35;
+    }
+    .cal-day.today {
+      border-color: var(--accent-secondary);
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.2);
+    }
+    .cal-day-num {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+    .cal-event-pill {
+      font-size: 0.72rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       MODAL: MULTI-STEP BOOKING FLOW
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 15, 0.85);
+      backdrop-filter: blur(12px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--transition-smooth);
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-dialog {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-xl);
+      width: 100%;
+      max-width: 900px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      transform: scale(0.95);
+      transition: transform var(--transition-bounce);
+    }
+    .modal-backdrop.open .modal-dialog {
+      transform: scale(1);
+    }
+
+    .modal-header {
+      padding: 1.5rem 2rem;
+      border-bottom: 1px solid var(--border-glass);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card);
+    }
+    .modal-close {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-full);
+      background: var(--bg-tertiary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+    .modal-close:hover {
+      color: white;
+      background: var(--accent-rose);
+    }
+
+    /* Step Indicator Bar */
+    .stepper {
+      display: flex;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      background: var(--bg-primary);
+      border-bottom: 1px solid var(--border-glass);
+    }
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      position: relative;
+    }
+    .step-item.active {
+      color: var(--accent-primary);
+    }
+    .step-item.completed {
+      color: var(--accent-emerald);
+    }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-full);
+      background: var(--bg-tertiary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+    }
+    .step-item.active .step-num {
+      background: var(--accent-primary);
+      color: white;
+      box-shadow: 0 0 10px var(--accent-primary);
+    }
+    .step-item.completed .step-num {
+      background: var(--accent-emerald);
+      color: white;
+    }
+
+    .modal-body {
+      padding: 2rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .modal-footer {
+      padding: 1.2rem 2rem;
+      border-top: 1px solid var(--border-glass);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card);
+    }
+
+    /* Interactive Seat Map */
+    .seating-hall {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      padding: 2rem 1.5rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    .stage-screen {
+      width: 80%;
+      height: 16px;
+      margin: 0 auto 2.5rem;
+      background: linear-gradient(90deg, transparent, var(--accent-secondary), transparent);
+      border-radius: var(--radius-full);
+      position: relative;
+      box-shadow: 0 4px 20px var(--accent-secondary);
+    }
+    .stage-screen::after {
+      content: 'STAGE / เวทีการแสดง';
+      position: absolute;
+      bottom: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+
+    .seat-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      align-items: center;
+    }
+    .seat-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .row-label {
+      width: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .seat-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px 8px 12px 12px;
+      background: var(--bg-tertiary);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: var(--transition-fast);
+      position: relative;
+    }
+    .seat-btn:hover:not(.occupied) {
+      background: var(--accent-primary);
+      color: white;
+      transform: scale(1.15);
+      z-index: 2;
+    }
+    .seat-btn.selected {
+      background: var(--accent-primary);
+      color: white;
+      box-shadow: 0 0 14px var(--accent-primary);
+      border-color: white;
+    }
+    .seat-btn.vip {
+      border-color: var(--accent-amber);
+    }
+    .seat-btn.occupied {
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(255, 255, 255, 0.2);
+      border-color: transparent;
+      cursor: not-allowed;
+    }
+
+    .seat-legend {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      margin-top: 1.5rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .legend-box {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+    }
+
+    /* Ticket Tiers & Add-ons */
+    .tier-card {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      padding: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.8rem;
+      transition: var(--transition-fast);
+      cursor: pointer;
+    }
+    .tier-card:hover {
+      border-color: var(--accent-primary);
+      background: rgba(139, 92, 246, 0.05);
+    }
+    .tier-card.selected {
+      border-color: var(--accent-primary);
+      background: rgba(139, 92, 246, 0.1);
+      box-shadow: 0 0 15px rgba(139, 92, 246, 0.2);
+    }
+
+    /* Add-on Card */
+    .addon-card {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+    }
+
+    /* Payment Methods */
+    .payment-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .payment-opt {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      padding: 1.2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+    .payment-opt:hover, .payment-opt.active {
+      border-color: var(--accent-primary);
+      background: rgba(139, 92, 246, 0.1);
+    }
+
+    /* PromptPay Simulated QR */
+    .promptpay-box {
+      background: white;
+      color: #0b1e3b;
+      padding: 1.5rem;
+      border-radius: var(--radius-lg);
+      max-width: 320px;
+      margin: 0 auto 1.5rem;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+    }
+    .promptpay-logo {
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: #0b1e3b;
+      margin-bottom: 0.8rem;
+    }
+
+    /* Virtual Credit Card Display */
+    .credit-card-preview {
+      background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 50%, #6366f1 100%);
+      border-radius: var(--radius-lg);
+      padding: 1.8rem;
+      color: white;
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .card-chip {
+      width: 45px;
+      height: 35px;
+      background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+      border-radius: 6px;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ==========================================================================
+       E-TICKET DESIGN
+       ========================================================================== */
+    .ticket-wrapper {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      max-width: 580px;
+      margin: 0 auto;
+      box-shadow: var(--shadow-glow), var(--shadow-lg);
+      position: relative;
+    }
+    .ticket-head {
+      background: var(--gradient-primary);
+      padding: 1.8rem;
+      color: white;
+      position: relative;
+    }
+    .ticket-cutout {
+      position: relative;
+      height: 24px;
+      background: var(--bg-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ticket-cutout::before, .ticket-cutout::after {
+      content: '';
+      width: 24px;
+      height: 24px;
+      background: var(--bg-primary);
+      border-radius: 50%;
+      position: absolute;
+      top: -12px;
+    }
+    .ticket-cutout::before { left: -12px; }
+    .ticket-cutout::after { right: -12px; }
+    .ticket-dashed-line {
+      width: 100%;
+      border-top: 2px dashed rgba(255, 255, 255, 0.2);
+    }
+    .ticket-content {
+      padding: 1.8rem;
+      background: var(--bg-secondary);
+    }
+    .ticket-qr-area {
+      text-align: center;
+      padding: 1.5rem;
+      background: white;
+      border-radius: var(--radius-md);
+      margin-top: 1.2rem;
+    }
+
+    /* ==========================================================================
+       SLIDE-OVER: "MY BOOKINGS" DRAWER
+       ========================================================================== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+      z-index: 1050;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--transition-smooth);
+    }
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-secondary);
+      border-left: 1px solid var(--border-glass);
+      z-index: 1060;
+      transform: translateX(100%);
+      transition: transform var(--transition-bounce);
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+    }
+    .drawer-backdrop.open ~ .drawer,
+    .drawer.open {
+      transform: translateX(0);
+    }
+    .drawer-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border-glass);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-body {
+      padding: 1.5rem;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    /* Toast Notification */
+    .toast-container {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .toast {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.4rem;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transform: translateY(20px);
+      opacity: 0;
+      animation: toastIn 0.3s forwards ease;
+    }
+    @keyframes toastIn {
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* Responsiveness */
+    @media (max-width: 768px) {
+      .hero-banner {
+        padding: 2rem 1.5rem;
+        min-height: 400px;
+      }
+      .filter-controls {
+        grid-template-columns: 1fr;
+      }
+      .stepper {
+        padding: 0.8rem 1rem;
+      }
+      .step-lbl {
+        display: none;
+      }
+      .payment-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Print Styles for E-Ticket */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==========================================================================
+       NAVIGATION BAR
+       ========================================================================== -->
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <div class="brand-icon">✨</div>
+        <span>AURA EVENTS</span>
+      </a>
+
+      <div class="nav-search">
+        <span class="nav-search-icon">🔍</span>
+        <input type="text" id="global-search" placeholder="ค้นหากิจกรรม, ศิลปิน, งานสัมมนา, เวิร์กช็อป...">
+      </div>
+
+      <div class="nav-actions">
+        <!-- Language Switcher -->
+        <button class="btn btn-secondary btn-sm" id="lang-toggle-btn" title="Switch Language / เปลี่ยนภาษา">
+          🌐 <span id="current-lang-label">TH</span>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button class="btn btn-secondary btn-sm" id="sound-toggle-btn" title="Toggle Sound FX">
+          🔊
+        </button>
+
+        <!-- My Bookings Button with Badge -->
+        <button class="btn btn-secondary" id="my-bookings-btn">
+          🎟️ <span data-i18n="nav_my_tickets">ตั๋วของฉัน</span>
+          <span class="badge badge-primary" id="ticket-count-badge" style="margin-left: 4px;">0</span>
+        </button>
+
+        <!-- Host Event Button -->
+        <button class="btn btn-primary" id="create-event-btn">
+          ➕ <span data-i18n="nav_create_event">สร้างกิจกรรม</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==========================================================================
+       MAIN CONTENT CONTAINER
+       ========================================================================== -->
+  <main class="container">
+
+    <!-- HERO FEATURED CAROUSEL SECTION -->
+    <section class="hero-section">
+      <div class="hero-banner" id="hero-banner-el">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+          <div class="hero-tags">
+            <span class="badge badge-pink" id="hero-category-badge">🔥 TRENDING EVENT</span>
+            <span class="badge badge-emerald" id="hero-status-badge">⚡ SELLING FAST</span>
+          </div>
+
+          <!-- Live Countdown -->
+          <div class="countdown-box">
+            <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">⏳ นับถอยหลัง:</span>
+            <div class="countdown-unit"><div class="countdown-val" id="cd-days">08</div><div class="countdown-lbl">วัน</div></div>
+            <span style="color:var(--text-muted)">:</span>
+            <div class="countdown-unit"><div class="countdown-val" id="cd-hours">14</div><div class="countdown-lbl">ชม.</div></div>
+            <span style="color:var(--text-muted)">:</span>
+            <div class="countdown-unit"><div class="countdown-val" id="cd-mins">32</div><div class="countdown-lbl">นาที</div></div>
+            <span style="color:var(--text-muted)">:</span>
+            <div class="countdown-unit"><div class="countdown-val" id="cd-secs">45</div><div class="countdown-lbl">วินาที</div></div>
+          </div>
+
+          <h1 class="hero-title" id="hero-title">Bangkok Future Tech & AI Summit 2026</h1>
+          
+          <div class="hero-meta">
+            <div class="hero-meta-item">
+              <span>📅</span> <span id="hero-date">28 ส.ค. 2026 • 09:00 - 18:00</span>
+            </div>
+            <div class="hero-meta-item">
+              <span>📍</span> <span id="hero-venue">ศูนย์การประชุมแห่งชาติสิริกิติ์ (QSNCC), Hall 1-2</span>
+            </div>
+            <div class="hero-meta-item">
+              <span>💰</span> <span id="hero-price">เริ่มต้น ฿1,500</span>
+            </div>
+          </div>
+
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" id="hero-book-btn">
+              ⚡ <span data-i18n="hero_book_now">จองตั๋วทันที</span>
+            </button>
+            <button class="btn btn-secondary btn-lg" id="hero-details-btn">
+              ℹ️ <span data-i18n="hero_view_details">ดูรายละเอียด</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Carousel Dot Indicators -->
+        <div class="hero-indicators" id="hero-indicators-container"></div>
+      </div>
+    </section>
+
+    <!-- DISCOVERY & FILTER TOOLBAR -->
+    <section class="filter-panel">
+      <!-- Category Pills -->
+      <div class="category-pills" id="category-pills-list">
+        <!-- Injected by JS -->
+      </div>
+
+      <!-- Controls Row: Date, Price, Location, View Mode -->
+      <div class="filter-controls">
+        <div class="control-group">
+          <label data-i18n="filter_date">ช่วงเวลา</label>
+          <select id="filter-date-range">
+            <option value="all">ทั้งหมด (All Dates)</option>
+            <option value="today">วันนี้ (Today)</option>
+            <option value="weekend">สุดสัปดาห์นี้ (This Weekend)</option>
+            <option value="month">เดือนนี้ (This Month)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label data-i18n="filter_price">ระดับราคา</label>
+          <select id="filter-price-range">
+            <option value="all">ทุกราคา (All Prices)</option>
+            <option value="free">ฟรี (Free)</option>
+            <option value="under-1000">ต่ำกว่า ฿1,000</option>
+            <option value="1000-3000">฿1,000 - ฿3,000</option>
+            <option value="vip">VIP / ฿3,000 ขึ้นไป</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label data-i18n="filter_format">รูปแบบงาน</label>
+          <select id="filter-location-type">
+            <option value="all">ทุกรูปแบบ (All Formats)</option>
+            <option value="in-person">จัดในสถานที่ (In-Person)</option>
+            <option value="online">ออนไลน์เสมือนจริง (Online / Virtual)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label data-i18n="filter_sort">เรียงลำดับ</label>
+          <select id="filter-sort-by">
+            <option value="popular">ยอดนิยม (Most Popular)</option>
+            <option value="date-asc">วันที่ใกล้จะถึง (Upcoming First)</option>
+            <option value="price-asc">ราคา: ต่ำไปสูง</option>
+            <option value="price-desc">ราคา: สูงไปต่ำ</option>
+          </select>
+        </div>
+
+        <!-- View Mode Switcher -->
+        <div class="control-group">
+          <label data-i18n="filter_view">มุมมอง</label>
+          <div class="view-toggles">
+            <button class="view-btn active" id="view-grid-btn" title="Grid View">
+              ⊞ <span data-i18n="view_grid">การ์ด</span>
+            </button>
+            <button class="view-btn" id="view-cal-btn" title="Calendar View">
+              📅 <span data-i18n="view_calendar">ปฏิทิน</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION TITLE & STATS -->
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
+      <h2 style="font-size: 1.6rem; display: flex; align-items: center; gap: 0.6rem;">
+        <span>🎯</span> <span id="section-heading" data-i18n="section_all_events">กิจกรรมและอีเว้นท์ทั้งหมด</span>
+        <span class="badge badge-primary" id="event-count-badge">0 กิจกรรม</span>
+      </h2>
+    </div>
+
+    <!-- VIEW 1: EVENT CARDS GRID -->
+    <div class="events-grid" id="events-grid-container">
+      <!-- Injected by JavaScript -->
+    </div>
+
+    <!-- VIEW 2: INTERACTIVE CALENDAR -->
+    <div class="calendar-container" id="calendar-view-container" style="display: none;">
+      <div class="calendar-header">
+        <h3 id="cal-month-year-label" style="font-size: 1.4rem;">สิงหาคม 2026</h3>
+        <div class="cal-nav">
+          <button class="btn btn-secondary btn-sm" id="cal-prev-btn">◀ เดือนก่อน</button>
+          <button class="btn btn-secondary btn-sm" id="cal-today-btn">วันนี้</button>
+          <button class="btn btn-secondary btn-sm" id="cal-next-btn">เดือนถัดไป ▶</button>
+        </div>
+      </div>
+
+      <div class="calendar-weekdays">
+        <div>อา. (Sun)</div>
+        <div>จ. (Mon)</div>
+        <div>อ. (Tue)</div>
+        <div>พ. (Wed)</div>
+        <div>พฤ. (Thu)</div>
+        <div>ศ. (Fri)</div>
+        <div>ส. (Sat)</div>
+      </div>
+
+      <div class="calendar-grid" id="calendar-days-grid">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ==========================================================================
+       MODAL: MULTI-STEP BOOKING ENGINE
+       ========================================================================== -->
+  <div class="modal-backdrop" id="booking-modal">
+    <div class="modal-dialog">
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-event-title" style="font-size: 1.3rem; margin-bottom: 4px;">ชื่อกิจกรรม</h3>
+          <p id="modal-event-subtitle" style="font-size: 0.85rem; color: var(--text-muted);">รายละเอียดและขั้นตอนการจอง</p>
+        </div>
+        <button class="modal-close" id="modal-close-btn">&times;</button>
+      </div>
+
+      <!-- Stepper Navigation -->
+      <div class="stepper">
+        <div class="step-item active" data-step="1">
+          <div class="step-num">1</div>
+          <span class="step-lbl" data-i18n="step_details">รอบวันและเวลา</span>
+        </div>
+        <div class="step-item" data-step="2">
+          <div class="step-num">2</div>
+          <span class="step-lbl" data-i18n="step_seats">ที่นั่ง & บัตร</span>
+        </div>
+        <div class="step-item" data-step="3">
+          <div class="step-num">3</div>
+          <span class="step-lbl" data-i18n="step_info">ข้อมูลผู้ร่วมงาน</span>
+        </div>
+        <div class="step-item" data-step="4">
+          <div class="step-num">4</div>
+          <span class="step-lbl" data-i18n="step_checkout">ชำระเงิน</span>
+        </div>
+      </div>
+
+      <!-- Modal Body (Dynamic Steps) -->
+      <div class="modal-body" id="modal-body-content">
+        <!-- Content will be injected per active step -->
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="modal-prev-btn" style="display: none;">
+          ◀ <span data-i18n="btn_back">ย้อนกลับ</span>
+        </button>
+        <div style="display: flex; align-items: center; gap: 1rem; margin-left: auto;">
+          <div id="modal-subtotal-box" style="text-align: right;">
+            <div style="font-size: 0.75rem; color: var(--text-muted);" data-i18n="lbl_total_price">ราคารวม</div>
+            <div style="font-size: 1.25rem; font-weight: 800; color: var(--accent-secondary);" id="modal-running-total">฿0</div>
+          </div>
+          <button class="btn btn-primary" id="modal-next-btn">
+            <span data-i18n="btn_continue">ดำเนินการต่อ</span> ▶
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL: E-TICKET CONFIRMATION & PRINT
+       ========================================================================== -->
+  <div class="modal-backdrop" id="ticket-modal">
+    <div class="modal-dialog" style="max-width: 620px;">
+      <div class="modal-header">
+        <div>
+          <h3 style="color: var(--accent-emerald);">🎉 <span data-i18n="ticket_success_title">การจองสำเร็จเรียบร้อย!</span></h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted);" data-i18n="ticket_success_subtitle">ระบบได้บันทึกบัตร E-Ticket ของคุณแล้ว</p>
+        </div>
+        <button class="modal-close" id="ticket-modal-close-btn">&times;</button>
+      </div>
+
+      <div class="modal-body" id="print-area">
+        <div class="ticket-wrapper">
+          <div class="ticket-head">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem;">
+              <span class="badge badge-emerald">OFFICIAL E-TICKET</span>
+              <span style="font-size: 0.85rem; font-weight: 700; opacity: 0.9;" id="ticket-ref-no">REF: #AUR-8921</span>
+            </div>
+            <h2 id="ticket-event-title" style="font-size: 1.35rem; margin-bottom: 0.5rem;">Bangkok Tech Summit 2026</h2>
+            <p style="font-size: 0.85rem; opacity: 0.9;" id="ticket-venue-text">QSNCC, Bangkok</p>
+          </div>
+
+          <div class="ticket-cutout">
+            <div class="ticket-dashed-line"></div>
+          </div>
+
+          <div class="ticket-content">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.2rem;">
+              <div>
+                <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">วันและเวลางาน</span>
+                <p style="font-weight: 700; font-size: 0.95rem;" id="ticket-datetime-text">28 ส.ค. 2026 • 09:00</p>
+              </div>
+              <div>
+                <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">ชื่อผู้ถือบัตร</span>
+                <p style="font-weight: 700; font-size: 0.95rem;" id="ticket-holder-text">สมชาย ใจดี</p>
+              </div>
+              <div>
+                <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">ประเภทตั๋ว & ที่นั่ง</span>
+                <p style="font-weight: 700; font-size: 0.95rem; color: var(--accent-primary);" id="ticket-seats-text">VIP Seat A3, A4</p>
+              </div>
+              <div>
+                <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">ยอดชำระสุทธิ</span>
+                <p style="font-weight: 700; font-size: 0.95rem; color: var(--accent-emerald);" id="ticket-total-paid">฿3,500 (PAID)</p>
+              </div>
+            </div>
+
+            <!-- Dynamic QR Code & Barcode Canvas -->
+            <div class="ticket-qr-area">
+              <canvas id="ticket-qrcode-canvas" style="display: inline-block;"></canvas>
+              <div style="font-family: monospace; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.2em; color: #1e293b; margin-top: 6px;" id="ticket-barcode-text">
+                ||| | |||| | ||| ||||| || |
+              </div>
+              <p style="font-size: 0.75rem; color: #64748b; margin-top: 4px;">แสดง QR Code นี้ที่จุดลงทะเบียนหน้างานเพื่อรับบัตรแข็ง</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="gap: 0.75rem;">
+        <button class="btn btn-secondary" id="download-ics-btn">
+          📅 <span data-i18n="btn_add_calendar">บันทึกลง Calendar (.ics)</span>
+        </button>
+        <button class="btn btn-primary" id="print-ticket-btn">
+          🖨️ <span data-i18n="btn_print_ticket">พิมพ์ / บันทึก PDF</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       SLIDE-OVER DRAWER: "MY BOOKINGS & TICKETS"
+       ========================================================================== -->
+  <div class="drawer-backdrop" id="my-bookings-backdrop"></div>
+  <div class="drawer" id="my-bookings-drawer">
+    <div class="drawer-header">
+      <h3 style="display: flex; align-items: center; gap: 0.5rem;">
+        <span>🎟️</span> <span data-i18n="drawer_my_tickets">ตั๋วและประวัติการจองของฉัน</span>
+      </h3>
+      <button class="modal-close" id="drawer-close-btn">&times;</button>
+    </div>
+
+    <div class="drawer-body" id="drawer-tickets-list">
+      <!-- Injected by JS: list of stored bookings -->
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL: CREATE / HOST NEW EVENT
+       ========================================================================== -->
+  <div class="modal-backdrop" id="create-event-modal">
+    <div class="modal-dialog" style="max-width: 680px;">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size: 1.3rem;">➕ <span data-i18n="create_modal_title">สร้างกิจกรรมใหม่ (Host an Event)</span></h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">เปิดให้ผู้คนจองตั๋วเข้าร่วมงานของคุณได้ทันที</p>
+        </div>
+        <button class="modal-close" id="create-modal-close-btn">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="create-event-form" style="display: flex; flex-direction: column; gap: 1.2rem;">
+          <div>
+            <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">ชื่องานกิจกรรม *</label>
+            <input type="text" id="new-event-title" required placeholder="เช่น NextGen Developer Conference 2026">
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">หมวดหมู่ *</label>
+              <select id="new-event-category">
+                <option value="tech">เทคโนโลยี & AI</option>
+                <option value="music">คอนเสิร์ต & ดนตรี</option>
+                <option value="workshop">ศิลปะ & เวิร์กช็อป</option>
+                <option value="business">ธุรกิจ & การตลาด</option>
+                <option value="sports">กีฬา & สุขภาพ</option>
+                <option value="food">อาหาร & ไลฟ์สไตล์</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">รูปแบบงาน *</label>
+              <select id="new-event-type">
+                <option value="in-person">สถานที่จริง (In-Person)</option>
+                <option value="online">ออนไลน์ (Virtual)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">วันที่จัดงาน *</label>
+              <input type="date" id="new-event-date" required>
+            </div>
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">เวลา *</label>
+              <input type="text" id="new-event-time" required placeholder="09:00 - 17:00">
+            </div>
+          </div>
+
+          <div>
+            <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">สถานที่จัดงาน / ลิงก์ออนไลน์ *</label>
+            <input type="text" id="new-event-venue" required placeholder="เช่น True Digital Park, Grand Hall หรือ Zoom Webinar">
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">ราคาตั๋วเริ่มต้น (บาท) *</label>
+              <input type="number" id="new-event-price" min="0" required placeholder="0 หรือ 1200">
+            </div>
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">จำนวนที่นั่งทั้งหมด *</label>
+              <input type="number" id="new-event-capacity" min="1" required placeholder="100">
+            </div>
+          </div>
+
+          <div>
+            <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">รายละเอียดกิจกรรม</label>
+            <textarea id="new-event-desc" rows="3" placeholder="ระบุไฮไลต์ วิทยากร และสิ่งที่ผู้เข้าร่วมจะได้รับ..."></textarea>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="create-modal-cancel-btn">ยกเลิก</button>
+        <button class="btn btn-primary" id="save-new-event-btn">🚀 เผยแพร่กิจกรรมทันที</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- ==========================================================================
+       JAVASCRIPT APPLICATION LOGIC
+       ========================================================================== -->
+  <script>
+    /* ==========================================================================
+       1. DATA CATALOG & INITIAL STATE
+       ========================================================================== */
+    const INITIAL_EVENTS = [
+      {
+        id: 'evt-1',
+        title: 'Bangkok Future Tech & AI Summit 2026',
+        title_en: 'Bangkok Future Tech & AI Summit 2026',
+        category: 'tech',
+        type: 'in-person',
+        date: '2026-08-28',
+        time: '09:00 - 18:00',
+        venue: 'ศูนย์การประชุมแห่งชาติสิริกิติ์ (QSNCC), Hall 1-2',
+        venue_en: 'Queen Sirikit National Convention Center (QSNCC)',
+        price: 1500,
+        capacity: 800,
+        booked: 640,
+        image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80',
+        badge: '🔥 TRENDING',
+        badge_type: 'badge-pink',
+        hasSeatingMap: true,
+        description: 'งานสัมมนาเทคโนโลยีและปัญญาประดิษฐ์ที่ใหญ่ที่สุดในเอเชียตะวันออกเฉียงใต้ รวม Keynote Speakers จาก Google, OpenAI, DeepMind พร้อม Workshop เจาะลึกการสร้าง Autonomous AI Agents',
+        description_en: 'Southeast Asia’s premier technology & AI conference featuring keynote leaders, live demos, and deep-dive developer workshops.',
+        sessions: ['09:00 - 12:00 (Keynote Session)', '13:30 - 17:30 (Hands-on Lab)'],
+        tiers: [
+          { name: 'Standard Pass', name_en: 'Standard Pass', price: 1500, desc: 'เข้าร่วมฟังบรรยายทุกเวที + เอกสารสัมมนา' },
+          { name: 'VIP Pass (Front Row + Lounge)', name_en: 'VIP Pass', price: 3500, desc: 'ที่นั่งแถวหน้าสุด + บุฟเฟต์อาหารกลางวัน + VIP Lounge Networking' },
+          { name: 'Student Pass (ส่วนลดพิเศษ)', name_en: 'Student Pass', price: 800, desc: 'สำหรับนักศึกษาที่แสดงบัตรนักศึกษาหน้างาน' }
+        ],
+        addons: [
+          { id: 'ad-1', name: 'VIP Networking Dinner + Drinks', price: 1200 },
+          { id: 'ad-2', name: 'Exclusive 2026 Tech Summit Hoodie + Swag Bag', price: 890 },
+          { id: 'ad-3', name: 'Reserved VIP Parking Spot', price: 300 }
+        ]
+      },
+      {
+        id: 'evt-2',
+        title: 'Neon Symphony: Orchestral World Tour Live in Bangkok',
+        title_en: 'Neon Symphony: Orchestral World Tour Live',
+        category: 'music',
+        type: 'in-person',
+        date: '2026-09-05',
+        time: '19:30 - 22:30',
+        venue: 'Impact Arena เมืองทองธานี',
+        venue_en: 'Impact Arena Muang Thong Thani',
+        price: 2200,
+        capacity: 1200,
+        booked: 980,
+        image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=1200&q=80',
+        badge: '⚡ ALMOST SOLD OUT',
+        badge_type: 'badge-rose',
+        hasSeatingMap: true,
+        description: 'การผสมผสานสุดล้ำระหว่างวงออร์เคสตรา 80 ชิ้นกับดนตรีซินธ์เวฟแนวอนาคต พร้อมการแสดงแสงสีเลเซอร์ 3D แบบ immersive ตลอด 3 ชั่วโมงเต็ม',
+        description_en: 'An electrifying fusion of an 80-piece symphony orchestra and futuristic synthwave with breathtaking 3D light shows.',
+        sessions: ['19:30 - 22:30 (Main Performance)'],
+        tiers: [
+          { name: 'Balcony Tier C', name_en: 'Balcony Tier C', price: 2200, desc: 'ที่นั่งชั้นบน มุมมองภาพรวมการแสดง' },
+          { name: 'Orchestra Tier B', name_en: 'Orchestra Tier B', price: 3800, desc: 'ที่นั่งโซนกลาง เสียงอคูสติกที่ดีที่สุด' },
+          { name: 'VIP Front Row Zone A', name_en: 'VIP Front Row Zone A', price: 5500, desc: 'ติดขอบเวที พร้อม Meet & Greet กับคอนดักเตอร์' }
+        ],
+        addons: [
+          { id: 'ad-4', name: 'Concert Vinyl Record + Signed Poster', price: 1500 },
+          { id: 'ad-5', name: 'Champagne & Canapé Bar Access', price: 950 }
+        ]
+      },
+      {
+        id: 'evt-3',
+        title: 'Modern Coffee Brewing & Cupping Masterclass',
+        title_en: 'Modern Coffee Brewing & Cupping Masterclass',
+        category: 'food',
+        type: 'in-person',
+        date: '2026-08-30',
+        time: '13:00 - 17:00',
+        venue: 'Roast Guild Academy, สุขุมวิท 49',
+        venue_en: 'Roast Guild Academy, Sukhumvit 49',
+        price: 2800,
+        capacity: 25,
+        booked: 18,
+        image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=80',
+        badge: '✨ LIMITED SEATS',
+        badge_type: 'badge-amber',
+        hasSeatingMap: false,
+        description: 'เวิร์กช็อปชงกาแฟพิเศษ (Specialty Coffee) แบบ Exclusive เรียนรู้ Sensory Cupping เมล็ด Geisha จากปานามา และเทคนิคการ Pour-over จากแชมป์บาริสต้า',
+        description_en: 'Exclusive specialty coffee cupping & precision pour-over workshop led by award-winning baristas.',
+        sessions: ['13:00 - 17:00 (Afternoon Intensive)'],
+        tiers: [
+          { name: 'Workshop Seat', name_en: 'Workshop Seat', price: 2800, desc: 'อุปกรณ์ทดลองครบชุด + เมล็ดกาแฟกลับบ้าน 250g' }
+        ],
+        addons: [
+          { id: 'ad-6', name: 'Specialty Panama Geisha Bean Box (100g)', price: 1200 },
+          { id: 'ad-7', name: 'AURA Glass Dripper + Filter Set', price: 650 }
+        ]
+      },
+      {
+        id: 'evt-4',
+        title: 'Ceramic & Clay Pottery Sculpture Workshop',
+        title_en: 'Ceramic & Clay Pottery Sculpture Workshop',
+        category: 'workshop',
+        type: 'in-person',
+        date: '2026-09-02',
+        time: '10:00 - 15:00',
+        venue: 'Clay Sanctuary Studio, อารีย์ ซอย 4',
+        venue_en: 'Clay Sanctuary Studio, Ari Soi 4',
+        price: 1950,
+        capacity: 20,
+        booked: 14,
+        image: 'https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=1200&q=80',
+        badge: '🎨 POPULAR WORKSHOP',
+        badge_type: 'badge-cyan',
+        hasSeatingMap: false,
+        description: 'สัมผัสความสงบและปลดปล่อยความคิดสร้างสรรค์ ผ่านการปั้นเซรามิกด้วยมือและแป้นหมุนไฟฟ้า พร้อมการเคลือบสีและเผาผลงานส่งตรงถึงบ้าน',
+        description_en: 'Mindful pottery and clay sculpture workshop with professional kiln firing and home delivery.',
+        sessions: ['10:00 - 15:00 (Full Day)'],
+        tiers: [
+          { name: 'Standard Seat', name_en: 'Standard Seat', price: 1950, desc: 'ดินปั้น 2 ก้อน + เผาเคลือบ 2 ชิ้นงาน + อาหารกลางวัน' }
+        ],
+        addons: [
+          { id: 'ad-8', name: 'Gold Luster Glaze Upgrade', price: 450 }
+        ]
+      },
+      {
+        id: 'evt-5',
+        title: 'Global Product Growth & Venture Summit (Virtual)',
+        title_en: 'Global Product Growth & Venture Summit (Virtual)',
+        category: 'business',
+        type: 'online',
+        date: '2026-09-12',
+        time: '14:00 - 20:00',
+        venue: 'AURA Virtual Stage (Zoom HD Interactive)',
+        venue_en: 'AURA Virtual Stage (Zoom HD Interactive)',
+        price: 990,
+        capacity: 1500,
+        booked: 820,
+        image: 'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=1200&q=80',
+        badge: '🌐 VIRTUAL EVENT',
+        badge_type: 'badge-emerald',
+        hasSeatingMap: false,
+        description: 'สัมมนาออนไลน์ระดับโลก ถ่ายทอดสดกลยุทธ์การขยายตลาดจาก 0 สู่ 100 ล้านดอลลาร์ โดยผู้บริหารจาก Silicon Valley พร้อมเซสชัน Q&A สด',
+        description_en: 'Global online live summit on scaling tech ventures with live interactive breakout sessions.',
+        sessions: ['14:00 - 20:00 (Live Stream + Recording)'],
+        tiers: [
+          { name: 'Online Access Pass', name_en: 'Online Access Pass', price: 990, desc: 'รับชมสด + ดูย้อนหลังได้ 90 วัน + สไลด์บรรยาย' },
+          { name: 'Executive Virtual VIP', name_en: 'Executive Virtual VIP', price: 2400, desc: 'ร่วม Virtual Round Table 1-on-1 กับ Speakers' }
+        ],
+        addons: [
+          { id: 'ad-9', name: 'Lifetime Access to All Session Recordings', price: 790 }
+        ]
+      },
+      {
+        id: 'evt-6',
+        title: 'Bangkok Midnight Glow Marathon 2026',
+        title_en: 'Bangkok Midnight Glow Marathon 2026',
+        category: 'sports',
+        type: 'in-person',
+        date: '2026-09-19',
+        time: '23:00 - 04:00',
+        venue: 'สวนเบญจกิติ - สะพานเขียว, กรุงเทพฯ',
+        venue_en: 'Benchakitti Park - Green Mile, Bangkok',
+        price: 850,
+        capacity: 3000,
+        booked: 2450,
+        image: 'https://images.unsplash.com/photo-1530549387789-4c1017266635?auto=format&fit=crop&w=1200&q=80',
+        badge: '🏃 NIGHT RACE',
+        badge_type: 'badge-primary',
+        hasSeatingMap: false,
+        description: 'วิ่งมาราธอนกลางคืนสุดมันส์ ท่ามกลางแสงไฟนีออนและอุโมงค์เลเซอร์ พร้อม DJ สดตลอดเส้นทาง ระยะ 5K, 10K, 21K',
+        description_en: 'Electric midnight glow-in-the-dark marathon with live DJ stages and neon tunnels.',
+        sessions: ['23:30 (Mini Marathon 10K)', '00:00 (Fun Run 5K)', '00:30 (Half Marathon 21K)'],
+        tiers: [
+          { name: 'Fun Run 5K', name_en: 'Fun Run 5K', price: 850, desc: 'เสื้อวิ่งนีออน + เหรียญรางวัล + ไฟเรืองแสง' },
+          { name: 'Mini Marathon 10K', name_en: 'Mini Marathon 10K', price: 1050, desc: 'เสื้อ + Timing Chip + เหรียญ + ประกันอุบัติเหตุ' },
+          { name: 'Half Marathon 21.1K', name_en: 'Half Marathon 21.1K', price: 1350, desc: 'เสื้อ Finisher + เหรียญพรีเมียม + Energy Gel Pack' }
+        ],
+        addons: [
+          { id: 'ad-10', name: 'LED Headlamp + Glow Armband Pack', price: 250 },
+          { id: 'ad-11', name: 'Engraved Name on Medal', price: 150 }
+        ]
+      }
+    ];
+
+    const CATEGORIES = [
+      { id: 'all', name_th: 'ทั้งหมด', name_en: 'All Events', icon: '✨' },
+      { id: 'tech', name_th: 'เทคโนโลยี & AI', name_en: 'Tech & AI', icon: '💻' },
+      { id: 'music', name_th: 'คอนเสิร์ต & ดนตรี', name_en: 'Music & Concerts', icon: '🎵' },
+      { id: 'workshop', name_th: 'ศิลปะ & เวิร์กช็อป', name_en: 'Arts & Workshops', icon: '🎨' },
+      { id: 'business', name_th: 'ธุรกิจ & สัมมนา', name_en: 'Business & Seminars', icon: '📈' },
+      { id: 'food', name_th: 'อาหาร & ไลฟ์สไตล์', name_en: 'Food & Lifestyle', icon: '☕' },
+      { id: 'sports', name_th: 'กีฬา & สุขภาพ', name_en: 'Sports & Fitness', icon: '🏃' }
+    ];
+
+    // Web Audio Synthesizer for UI sound effects
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) this.ctx = new AudioContext();
+        }
+      }
+      playClick() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(300, this.ctx.currentTime + 0.06);
+        gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.06);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.06);
+      }
+      playSuccess() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const freqs = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        freqs.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+          gain.gain.setValueAtTime(0.12, now + idx * 0.08);
+          gain.gain.linearRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.25);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /* ==========================================================================
+       2. APP STATE
+       ========================================================================== */
+    const State = {
+      lang: 'th',
+      theme: 'dark',
+      events: [],
+      favorites: new Set(),
+      selectedCategory: 'all',
+      searchQuery: '',
+      dateRange: 'all',
+      priceRange: 'all',
+      locationType: 'all',
+      sortBy: 'popular',
+      viewMode: 'grid', // 'grid' | 'calendar'
+      
+      // Hero Carousel
+      heroIndex: 0,
+      heroInterval: null,
+
+      // Calendar
+      calCurrentDate: new Date(2026, 7, 1), // August 2026
+
+      // Active Booking Flow
+      bookingEvent: null,
+      bookingStep: 1,
+      bookingData: {
+        session: '',
+        selectedTier: null,
+        tierQty: 1,
+        selectedSeats: [],
+        selectedAddons: [],
+        attendeeName: '',
+        attendeeEmail: '',
+        attendeePhone: '',
+        notes: '',
+        promoCode: '',
+        discount: 0,
+        paymentMethod: 'promptpay'
+      },
+
+      // My Bookings
+      bookingsList: []
+    };
+
+    /* ==========================================================================
+       3. STORAGE & INITIALIZATION
+       ========================================================================== */
+    function loadSavedData() {
+      // Load events from LocalStorage or use default
+      const savedEvents = localStorage.getItem('aura_events_data');
+      State.events = savedEvents ? JSON.parse(savedEvents) : INITIAL_EVENTS;
+
+      // Load bookings
+      const savedBookings = localStorage.getItem('aura_my_bookings');
+      if (savedBookings) {
+        State.bookingsList = JSON.parse(savedBookings);
+      } else {
+        // Preload 1 demo booking
+        State.bookingsList = [{
+          refId: 'AUR-9428',
+          event: State.events[0],
+          session: State.events[0].sessions[0],
+          tier: State.events[0].tiers[1],
+          seats: ['VIP-A3', 'VIP-A4'],
+          qty: 2,
+          addons: [State.events[0].addons[0]],
+          attendeeName: 'นริศรา ภัทรเดชากุล',
+          attendeeEmail: 'narisara.tech@example.com',
+          total: 8200,
+          dateBooked: new Date().toISOString()
+        }];
+        saveBookings();
+      }
+
+      // Load favorites
+      const savedFavs = localStorage.getItem('aura_favs');
+      if (savedFavs) State.favorites = new Set(JSON.parse(savedFavs));
+    }
+
+    function saveEvents() {
+      localStorage.setItem('aura_events_data', JSON.stringify(State.events));
+    }
+
+    function saveBookings() {
+      localStorage.setItem('aura_my_bookings', JSON.stringify(State.bookingsList));
+      updateTicketBadge();
+    }
+
+    function updateTicketBadge() {
+      const badge = document.getElementById('ticket-count-badge');
+      if (badge) badge.textContent = State.bookingsList.length;
+    }
+
+    /* ==========================================================================
+       4. HERO BANNER & COUNTDOWN
+       ========================================================================== */
+    function initHeroBanner() {
+      const banner = document.getElementById('hero-banner-el');
+      const dotsContainer = document.getElementById('hero-indicators-container');
+      dotsContainer.innerHTML = '';
+
+      State.events.slice(0, 4).forEach((evt, idx) => {
+        const dot = document.createElement('div');
+        dot.className = `indicator-dot ${idx === State.heroIndex ? 'active' : ''}`;
+        dot.onclick = () => {
+          sound.playClick();
+          setHeroSlide(idx);
+        };
+        dotsContainer.appendChild(dot);
+      });
+
+      setHeroSlide(0);
+      startCountdownTimer();
+
+      // Auto cycle hero every 7s
+      clearInterval(State.heroInterval);
+      State.heroInterval = setInterval(() => {
+        const next = (State.heroIndex + 1) % Math.min(State.events.length, 4);
+        setHeroSlide(next);
+      }, 7000);
+    }
+
+    function setHeroSlide(index) {
+      State.heroIndex = index;
+      const evt = State.events[index];
+      if (!evt) return;
+
+      const banner = document.getElementById('hero-banner-el');
+      banner.style.backgroundImage = `url('${evt.image}')`;
+
+      document.getElementById('hero-category-badge').textContent = evt.badge || 'FEATURED';
+      document.getElementById('hero-category-badge').className = `badge ${evt.badge_type || 'badge-pink'}`;
+      document.getElementById('hero-title').textContent = State.lang === 'th' ? evt.title : (evt.title_en || evt.title);
+      document.getElementById('hero-date').textContent = `${evt.date} • ${evt.time}`;
+      document.getElementById('hero-venue').textContent = State.lang === 'th' ? evt.venue : (evt.venue_en || evt.venue);
+      document.getElementById('hero-price').textContent = `เริ่มต้น ฿${evt.price.toLocaleString()}`;
+
+      // Update dots
+      const dots = document.querySelectorAll('.indicator-dot');
+      dots.forEach((d, i) => d.classList.toggle('active', i === index));
+
+      // Hook Hero CTA Buttons
+      document.getElementById('hero-book-btn').onclick = () => openBookingModal(evt.id);
+      document.getElementById('hero-details-btn').onclick = () => openBookingModal(evt.id);
+    }
+
+    function startCountdownTimer() {
+      // Countdown to 28 Aug 2026
+      const target = new Date(2026, 7, 28, 9, 0, 0).getTime();
+      function update() {
+        const now = new Date().getTime();
+        const diff = Math.max(0, target - now);
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+        const dEl = document.getElementById('cd-days');
+        const hEl = document.getElementById('cd-hours');
+        const mEl = document.getElementById('cd-mins');
+        const sEl = document.getElementById('cd-secs');
+
+        if (dEl) dEl.textContent = String(days).padStart(2, '0');
+        if (hEl) hEl.textContent = String(hours).padStart(2, '0');
+        if (mEl) mEl.textContent = String(mins).padStart(2, '0');
+        if (sEl) sEl.textContent = String(secs).padStart(2, '0');
+      }
+      update();
+      setInterval(update, 1000);
+    }
+
+    /* ==========================================================================
+       5. CATEGORIES & EVENT RENDERING
+       ========================================================================== */
+    function renderCategoryPills() {
+      const container = document.getElementById('category-pills-list');
+      container.innerHTML = '';
+
+      CATEGORIES.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = `pill ${State.selectedCategory === cat.id ? 'active' : ''}`;
+        btn.innerHTML = `<span>${cat.icon}</span> <span>${State.lang === 'th' ? cat.name_th : cat.name_en}</span>`;
+        btn.onclick = () => {
+          sound.playClick();
+          State.selectedCategory = cat.id;
+          renderCategoryPills();
+          renderEvents();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function getFilteredEvents() {
+      return State.events.filter(evt => {
+        // Category Filter
+        if (State.selectedCategory !== 'all' && evt.category !== State.selectedCategory) return false;
+
+        // Search Query
+        if (State.searchQuery.trim()) {
+          const q = State.searchQuery.toLowerCase();
+          const matchTitle = (evt.title || '').toLowerCase().includes(q) || (evt.title_en || '').toLowerCase().includes(q);
+          const matchVenue = (evt.venue || '').toLowerCase().includes(q);
+          const matchDesc = (evt.description || '').toLowerCase().includes(q);
+          if (!matchTitle && !matchVenue && !matchDesc) return false;
+        }
+
+        // Location Type
+        if (State.locationType !== 'all' && evt.type !== State.locationType) return false;
+
+        // Price Filter
+        if (State.priceRange === 'free' && evt.price > 0) return false;
+        if (State.priceRange === 'under-1000' && evt.price >= 1000) return false;
+        if (State.priceRange === '1000-3000' && (evt.price < 1000 || evt.price > 3000)) return false;
+        if (State.priceRange === 'vip' && evt.price < 3000) return false;
+
+        return true;
+      }).sort((a, b) => {
+        if (State.sortBy === 'date-asc') return new Date(a.date) - new Date(b.date);
+        if (State.sortBy === 'price-asc') return a.price - b.price;
+        if (State.sortBy === 'price-desc') return b.price - a.price;
+        return (b.booked / b.capacity) - (a.booked / a.capacity); // Popularity by occupancy
+      });
+    }
+
+    function renderEvents() {
+      const container = document.getElementById('events-grid-container');
+      const filtered = getFilteredEvents();
+      
+      document.getElementById('event-count-badge').textContent = `${filtered.length} กิจกรรม`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div style="grid-column: 1 / -1; text-align: center; padding: 4rem 1rem; background: var(--bg-card); border-radius: var(--radius-xl); border: 1px solid var(--border-glass);">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">🔍</div>
+            <h3 style="margin-bottom: 0.5rem;">ไม่พบกิจกรรมที่ค้นหา</h3>
+            <p style="color: var(--text-muted); margin-bottom: 1.5rem;">ลองเปลี่ยนคำค้นหา หรือปรับตัวกรองหมวดหมู่และราคา</p>
+            <button class="btn btn-secondary" onclick="resetFilters()">ล้างตัวกรองทั้งหมด</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(evt => {
+        const isFav = State.favorites.has(evt.id);
+        const percent = Math.min(100, Math.round((evt.booked / evt.capacity) * 100));
+        const title = State.lang === 'th' ? evt.title : (evt.title_en || evt.title);
+        const venue = State.lang === 'th' ? evt.venue : (evt.venue_en || evt.venue);
+
+        return `
+          <div class="event-card">
+            <div class="card-thumb-wrap">
+              <img src="${evt.image}" alt="${title}" class="card-thumb" loading="lazy">
+              <div class="card-badges">
+                <span class="badge ${evt.badge_type || 'badge-primary'}">${evt.badge || 'EVENT'}</span>
+                ${evt.type === 'online' ? '<span class="badge badge-emerald">🌐 VIRTUAL</span>' : ''}
+              </div>
+              <button class="card-fav-btn ${isFav ? 'favorited' : ''}" onclick="toggleFavorite('${evt.id}', event)" title="Favorite">
+                ${isFav ? '❤️' : '🤍'}
+              </button>
+            </div>
+
+            <div class="card-body">
+              <div class="card-date">
+                <span>📅</span> <span>${evt.date} • ${evt.time}</span>
+              </div>
+              <h3 class="card-title">${title}</h3>
+              <div class="card-location">
+                <span>📍</span> <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${venue}</span>
+              </div>
+
+              <!-- Occupancy Bar -->
+              <div class="capacity-wrapper">
+                <div class="capacity-meta">
+                  <span>จองแล้ว ${evt.booked}/${evt.capacity} ที่นั่ง</span>
+                  <span style="font-weight: 700; color: ${percent > 80 ? 'var(--accent-rose)' : 'var(--accent-emerald)'};">${percent}%</span>
+                </div>
+                <div class="capacity-bar">
+                  <div class="capacity-fill" style="width: ${percent}%;"></div>
+                </div>
+              </div>
+
+              <div class="card-footer">
+                <div class="card-price-wrap">
+                  <span class="card-price-label">${evt.price === 0 ? 'เข้าร่วมฟรี' : 'ราคาเริ่มต้น'}</span>
+                  <div class="card-price">${evt.price === 0 ? 'FREE' : `฿${evt.price.toLocaleString()}`} <span>${evt.price > 0 ? '/ท่าน' : ''}</span></div>
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="openBookingModal('${evt.id}')">
+                  ⚡ จองตั๋ว
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleFavorite(id, e) {
+      if (e) e.stopPropagation();
+      sound.playClick();
+      if (State.favorites.has(id)) {
+        State.favorites.delete(id);
+        showToast('ลบออกจากรายการโปรดแล้ว');
+      } else {
+        State.favorites.add(id);
+        showToast('❤️ เพิ่มในรายการโปรดแล้ว');
+      }
+      localStorage.setItem('aura_favs', JSON.stringify([...State.favorites]));
+      renderEvents();
+    }
+
+    function resetFilters() {
+      sound.playClick();
+      State.selectedCategory = 'all';
+      State.searchQuery = '';
+      State.dateRange = 'all';
+      State.priceRange = 'all';
+      State.locationType = 'all';
+      State.sortBy = 'popular';
+
+      document.getElementById('global-search').value = '';
+      document.getElementById('filter-date-range').value = 'all';
+      document.getElementById('filter-price-range').value = 'all';
+      document.getElementById('filter-location-type').value = 'all';
+      document.getElementById('filter-sort-by').value = 'popular';
+
+      renderCategoryPills();
+      renderEvents();
+    }
+
+    /* ==========================================================================
+       6. INTERACTIVE CALENDAR ENGINE
+       ========================================================================== */
+    function renderCalendar() {
+      const year = State.calCurrentDate.getFullYear();
+      const month = State.calCurrentDate.getMonth();
+      
+      const monthNamesTh = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+      const monthNamesEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      
+      document.getElementById('cal-month-year-label').textContent = 
+        State.lang === 'th' ? `${monthNamesTh[month]} ${year + 543}` : `${monthNamesEn[month]} ${year}`;
+
+      const firstDayIndex = new Date(year, month, 1).getDay();
+      const totalDays = new Date(year, month + 1, 0).getDate();
+      const prevMonthDays = new Date(year, month, 0).getDate();
+
+      const grid = document.getElementById('calendar-days-grid');
+      grid.innerHTML = '';
+
+      // Prev Month trailing days
+      for (let i = firstDayIndex - 1; i >= 0; i--) {
+        const dayNum = prevMonthDays - i;
+        const cell = document.createElement('div');
+        cell.className = 'cal-day other-month';
+        cell.innerHTML = `<span class="cal-day-num">${dayNum}</span>`;
+        grid.appendChild(cell);
+      }
+
+      // Current Month days
+      for (let day = 1; day <= totalDays; day++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const dayEvents = State.events.filter(e => e.date === dateStr);
+
+        const cell = document.createElement('div');
+        cell.className = `cal-day ${dayEvents.length > 0 ? 'has-event' : ''}`;
+        
+        let pillsHtml = '';
+        dayEvents.forEach(evt => {
+          pillsHtml += `
+            <div class="cal-event-pill badge-primary" onclick="event.stopPropagation(); openBookingModal('${evt.id}')" title="${evt.title}">
+              ${evt.title}
+            </div>
+          `;
+        });
+
+        cell.innerHTML = `
+          <span class="cal-day-num">${day}</span>
+          ${pillsHtml}
+        `;
+
+        if (dayEvents.length > 0) {
+          cell.onclick = () => {
+            sound.playClick();
+            openBookingModal(dayEvents[0].id);
+          };
+        }
+
+        grid.appendChild(cell);
+      }
+    }
+
+    /* ==========================================================================
+       7. MULTI-STEP BOOKING FLOW ENGINE
+       ========================================================================== */
+    function openBookingModal(eventId) {
+      sound.playClick();
+      const evt = State.events.find(e => e.id === eventId);
+      if (!evt) return;
+
+      State.bookingEvent = evt;
+      State.bookingStep = 1;
+      State.bookingData = {
+        session: evt.sessions[0] || 'Standard Session',
+        selectedTier: evt.tiers[0] || null,
+        tierQty: 1,
+        selectedSeats: evt.hasSeatingMap ? ['B-4'] : [],
+        selectedAddons: [],
+        attendeeName: 'คุณพงศกร สุวรรณเวช',
+        attendeeEmail: 'pongsakorn@example.com',
+        attendeePhone: '089-123-4567',
+        notes: '',
+        promoCode: '',
+        discount: 0,
+        paymentMethod: 'promptpay'
+      };
+
+      document.getElementById('modal-event-title').textContent = State.lang === 'th' ? evt.title : (evt.title_en || evt.title);
+      document.getElementById('modal-event-subtitle').textContent = `📅 ${evt.date} • 📍 ${evt.venue}`;
+
+      renderBookingStep();
+      document.getElementById('booking-modal').classList.add('open');
+    }
+
+    function closeBookingModal() {
+      sound.playClick();
+      document.getElementById('booking-modal').classList.remove('open');
+    }
+
+    function updateStepperUI() {
+      const items = document.querySelectorAll('.stepper .step-item');
+      items.forEach(it => {
+        const s = parseInt(it.dataset.step);
+        it.classList.toggle('active', s === State.bookingStep);
+        it.classList.toggle('completed', s < State.bookingStep);
+      });
+
+      document.getElementById('modal-prev-btn').style.display = State.bookingStep > 1 ? 'inline-flex' : 'none';
+      const nextBtn = document.getElementById('modal-next-btn');
+      if (State.bookingStep === 4) {
+        nextBtn.innerHTML = `🔒 ชำระเงินและรับ E-Ticket`;
+        nextBtn.className = 'btn btn-primary';
+      } else {
+        nextBtn.innerHTML = `ดำเนินการต่อ ▶`;
+        nextBtn.className = 'btn btn-primary';
+      }
+
+      calculateRunningTotal();
+    }
+
+    function calculateRunningTotal() {
+      if (!State.bookingEvent || !State.bookingData.selectedTier) return 0;
+      
+      let base = 0;
+      if (State.bookingEvent.hasSeatingMap && State.bookingData.selectedSeats.length > 0) {
+        base = State.bookingData.selectedTier.price * State.bookingData.selectedSeats.length;
+      } else {
+        base = State.bookingData.selectedTier.price * State.bookingData.tierQty;
+      }
+
+      let addonsTotal = 0;
+      State.bookingData.selectedAddons.forEach(ad => {
+        addonsTotal += ad.price;
+      });
+
+      let subtotal = base + addonsTotal;
+      let finalTotal = Math.max(0, subtotal - State.bookingData.discount);
+
+      document.getElementById('modal-running-total').textContent = `฿${finalTotal.toLocaleString()}`;
+      return finalTotal;
+    }
+
+    function renderBookingStep() {
+      updateStepperUI();
+      const body = document.getElementById('modal-body-content');
+      const evt = State.bookingEvent;
+
+      if (State.bookingStep === 1) {
+        // STEP 1: Details & Session Selection
+        body.innerHTML = `
+          <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <div style="display: flex; gap: 1.5rem; background: var(--bg-primary); padding: 1.2rem; border-radius: var(--radius-lg); border: 1px solid var(--border-glass);">
+              <img src="${evt.image}" style="width: 140px; height: 100px; object-fit: cover; border-radius: var(--radius-md);">
+              <div>
+                <span class="badge ${evt.badge_type || 'badge-primary'}">${evt.badge || 'FEATURED'}</span>
+                <h4 style="margin: 0.4rem 0; font-size: 1.15rem;">${evt.title}</h4>
+                <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">${evt.description}</p>
+              </div>
+            </div>
+
+            <div>
+              <label style="font-weight: 700; font-size: 0.95rem; display: block; margin-bottom: 0.75rem;">
+                ⏰ เลือกรอบเวลาที่ต้องการเข้าร่วม (Select Session)
+              </label>
+              <div style="display: flex; flex-direction: column; gap: 0.6rem;">
+                ${evt.sessions.map((sess, idx) => `
+                  <label class="tier-card ${State.bookingData.session === sess ? 'selected' : ''}" style="margin: 0;">
+                    <div style="display: flex; align-items: center; gap: 0.8rem;">
+                      <input type="radio" name="session-radio" value="${sess}" ${State.bookingData.session === sess ? 'checked' : ''} onchange="selectSession('${sess}')">
+                      <div>
+                        <div style="font-weight: 700;">${sess}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">เปิดลงทะเบียนก่อนเริ่ม 30 นาที</div>
+                      </div>
+                    </div>
+                    <span class="badge badge-emerald">Available</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (State.bookingStep === 2) {
+        // STEP 2: Seating Map & Ticket Tiers & Add-ons
+        let seatingMapHtml = '';
+        if (evt.hasSeatingMap) {
+          seatingMapHtml = `
+            <div style="margin-bottom: 1.5rem;">
+              <label style="font-weight: 700; font-size: 0.95rem; display: block; margin-bottom: 0.5rem;">
+                🗺️ ผังที่นั่งแบบ Interactive (คลิกเลือกที่นั่งของคุณ)
+              </label>
+              <div class="seating-hall">
+                <div class="stage-screen"></div>
+                <div class="seat-rows">
+                  ${['A', 'B', 'C', 'D'].map(row => `
+                    <div class="seat-row">
+                      <span class="row-label">${row}</span>
+                      ${[1, 2, 3, 4, 5, 6, 7, 8].map(num => {
+                        const seatId = `${row}-${num}`;
+                        const isVip = (row === 'A' || row === 'B');
+                        const isOccupied = (row === 'A' && (num === 1 || num === 2)) || (row === 'C' && num === 6);
+                        const isSelected = State.bookingData.selectedSeats.includes(seatId);
+
+                        return `
+                          <button class="seat-btn ${isVip ? 'vip' : ''} ${isOccupied ? 'occupied' : ''} ${isSelected ? 'selected' : ''}" 
+                                  ${isOccupied ? 'disabled' : ''} 
+                                  onclick="toggleSeat('${seatId}', ${isVip})" 
+                                  title="ที่นั่ง ${seatId} ${isVip ? '(VIP)' : ''}">
+                            ${num}
+                          </button>
+                        `;
+                      }).join('')}
+                      <span class="row-label">${row}</span>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="seat-legend">
+                  <div class="legend-item"><div class="legend-box" style="background: var(--bg-tertiary); border: 1px solid white;"></div> ว่าง</div>
+                  <div class="legend-item"><div class="legend-box" style="background: var(--accent-primary);"></div> กำลังเลือก</div>
+                  <div class="legend-item"><div class="legend-box" style="border: 1px solid var(--accent-amber); background: rgba(245, 158, 11, 0.2);"></div> VIP</div>
+                  <div class="legend-item"><div class="legend-box" style="background: rgba(255,255,255,0.1);"></div> จองแล้ว</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        body.innerHTML = `
+          <div>
+            ${seatingMapHtml}
+
+            <!-- Ticket Tiers -->
+            <label style="font-weight: 700; font-size: 0.95rem; display: block; margin-bottom: 0.6rem;">
+              🎟️ เลือกระดับบัตร (Ticket Tiers)
+            </label>
+            <div style="margin-bottom: 1.5rem;">
+              ${evt.tiers.map((tier, idx) => `
+                <div class="tier-card ${State.bookingData.selectedTier && State.bookingData.selectedTier.name === tier.name ? 'selected' : ''}" 
+                     onclick="selectTier(${idx})">
+                  <div>
+                    <div style="font-weight: 700; font-size: 1rem;">${tier.name}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">${tier.desc}</div>
+                  </div>
+                  <div style="text-align: right;">
+                    <div style="font-size: 1.15rem; font-weight: 800; color: var(--accent-secondary);">฿${tier.price.toLocaleString()}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Add-ons -->
+            ${evt.addons && evt.addons.length > 0 ? `
+              <label style="font-weight: 700; font-size: 0.95rem; display: block; margin-bottom: 0.6rem;">
+                ✨ บริการเสริมพิเศษ (Exclusive Add-ons)
+              </label>
+              <div>
+                ${evt.addons.map(addon => {
+                  const isChecked = State.bookingData.selectedAddons.some(a => a.id === addon.id);
+                  return `
+                    <div class="addon-card">
+                      <label style="display: flex; align-items: center; gap: 0.8rem; cursor: pointer; flex: 1;">
+                        <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleAddon('${addon.id}')">
+                        <span style="font-weight: 600; font-size: 0.9rem;">${addon.name}</span>
+                      </label>
+                      <span style="font-weight: 700; color: var(--accent-emerald);">+฿${addon.price.toLocaleString()}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      } else if (State.bookingStep === 3) {
+        // STEP 3: Attendee Information & Promo Code
+        body.innerHTML = `
+          <div style="display: flex; flex-direction: column; gap: 1.2rem;">
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">ชื่อ - นามสกุล ผู้เข้าร่วมงาน *</label>
+              <input type="text" id="att-name" value="${State.bookingData.attendeeName}" placeholder="เช่น สมชาย ใจดี">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+              <div>
+                <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">อีเมลรับบัตร E-Ticket *</label>
+                <input type="email" id="att-email" value="${State.bookingData.attendeeEmail}" placeholder="name@example.com">
+              </div>
+              <div>
+                <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">เบอร์โทรศัพท์ติดต่อ *</label>
+                <input type="tel" id="att-phone" value="${State.bookingData.attendeePhone}" placeholder="08x-xxx-xxxx">
+              </div>
+            </div>
+
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">ความต้องการพิเศษ / อาหารที่แพ้</label>
+              <input type="text" id="att-notes" value="${State.bookingData.notes}" placeholder="เช่น อาหารฮาลาล, มังสวิรัติ, ต้องการทางลาดวีลแชร์">
+            </div>
+
+            <!-- Promo Code Box -->
+            <div style="background: var(--bg-primary); padding: 1.2rem; border-radius: var(--radius-md); border: 1px solid var(--border-glass); margin-top: 0.5rem;">
+              <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">🎟️ โค้ดส่วนลดโปรโมชั่น</label>
+              <div style="display: flex; gap: 0.6rem;">
+                <input type="text" id="promo-input" placeholder="พิมพ์โค้ด เช่น EARLYBIRD, VIP2026" value="${State.bookingData.promoCode}">
+                <button class="btn btn-secondary" onclick="applyPromoCode()">ใช้โค้ด</button>
+              </div>
+              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 6px;">
+                💡 แนะนำโค้ดทดลอง: <b style="color: var(--accent-secondary);">EARLYBIRD</b> (ลด ฿300) หรือ <b style="color: var(--accent-pink);">AURA500</b> (ลด ฿500)
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (State.bookingStep === 4) {
+        // STEP 4: Payment Simulation
+        const total = calculateRunningTotal();
+        body.innerHTML = `
+          <div>
+            <label style="font-weight: 700; font-size: 0.95rem; display: block; margin-bottom: 0.8rem;">
+              💳 เลือกช่องทางการชำระเงิน (Select Payment Method)
+            </label>
+
+            <div class="payment-grid">
+              <div class="payment-opt ${State.bookingData.paymentMethod === 'promptpay' ? 'active' : ''}" onclick="selectPayment('promptpay')">
+                <div style="font-size: 1.6rem; margin-bottom: 0.3rem;">📱</div>
+                <div style="font-weight: 700; font-size: 0.9rem;">PromptPay QR</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">สแกนจ่ายทันที</div>
+              </div>
+
+              <div class="payment-opt ${State.bookingData.paymentMethod === 'card' ? 'active' : ''}" onclick="selectPayment('card')">
+                <div style="font-size: 1.6rem; margin-bottom: 0.3rem;">💳</div>
+                <div style="font-weight: 700; font-size: 0.9rem;">Credit / Debit</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Visa, Master, JCB</div>
+              </div>
+
+              <div class="payment-opt ${State.bookingData.paymentMethod === 'truemoney' ? 'active' : ''}" onclick="selectPayment('truemoney')">
+                <div style="font-size: 1.6rem; margin-bottom: 0.3rem;">🧡</div>
+                <div style="font-weight: 700; font-size: 0.9rem;">TrueMoney / App</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">วอลเล็ท & โมบายแบงก์กิ้ง</div>
+              </div>
+            </div>
+
+            <!-- Dynamic Payment Details -->
+            ${State.bookingData.paymentMethod === 'promptpay' ? `
+              <div class="promptpay-box">
+                <div class="promptpay-logo">PromptPay สแกนจ่าย</div>
+                <canvas id="promptpay-qr-canvas"></canvas>
+                <div style="font-size: 1.1rem; font-weight: 800; color: #0b1e3b; margin-top: 0.5rem;">ยอดชำระ: ฿${total.toLocaleString()}</div>
+                <div style="font-size: 0.75rem; color: #64748b; margin-top: 4px;">รองรับทุกแอปธนาคาร • ไม่เสียค่าธรรมเนียม</div>
+              </div>
+            ` : `
+              <div class="credit-card-preview">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div class="card-chip"></div>
+                  <span style="font-weight: 800; font-size: 1.2rem; letter-spacing: 0.1em;">VISA</span>
+                </div>
+                <div style="font-family: monospace; font-size: 1.3rem; letter-spacing: 0.15em; margin-bottom: 1rem;">
+                  •••• •••• •••• 8829
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; text-transform: uppercase;">
+                  <div>
+                    <div style="opacity: 0.7; font-size: 0.65rem;">Cardholder Name</div>
+                    <div style="font-weight: 700;">${State.bookingData.attendeeName || 'PONGSARKORN S.'}</div>
+                  </div>
+                  <div>
+                    <div style="opacity: 0.7; font-size: 0.65rem;">Expires</div>
+                    <div style="font-weight: 700;">08/29</div>
+                  </div>
+                </div>
+              </div>
+            `}
+
+            <!-- Order Summary Recap -->
+            <div style="background: var(--bg-primary); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.2rem;">
+              <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.4rem;">
+                <span style="color: var(--text-muted);">รายการ: ${evt.title} (${State.bookingData.selectedTier ? State.bookingData.selectedTier.name : ''})</span>
+                <span style="font-weight: 600;">฿${(State.bookingData.selectedTier.price * (State.bookingData.selectedSeats.length || State.bookingData.tierQty)).toLocaleString()}</span>
+              </div>
+              ${State.bookingData.selectedAddons.map(ad => `
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.4rem;">
+                  <span style="color: var(--text-muted);">บริการเสริม: ${ad.name}</span>
+                  <span style="font-weight: 600;">+฿${ad.price.toLocaleString()}</span>
+                </div>
+              `).join('')}
+              ${State.bookingData.discount > 0 ? `
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.4rem; color: var(--accent-pink);">
+                  <span>โค้ดส่วนลด (${State.bookingData.promoCode})</span>
+                  <span style="font-weight: 600;">-฿${State.bookingData.discount.toLocaleString()}</span>
+                </div>
+              ` : ''}
+              <div style="border-top: 1px solid var(--border-glass); margin-top: 0.6rem; padding-top: 0.6rem; display: flex; justify-content: space-between; font-weight: 800; font-size: 1.1rem;">
+                <span>ยอดสุทธิทั้งหมด</span>
+                <span style="color: var(--accent-secondary);">฿${total.toLocaleString()}</span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        if (State.bookingData.paymentMethod === 'promptpay') {
+          setTimeout(() => {
+            const qrCanvas = document.getElementById('promptpay-qr-canvas');
+            if (qrCanvas && window.QRCode) {
+              QRCode.toCanvas(qrCanvas, `PROMPTPAY|0891234567|${total}|${Date.now()}`, { width: 180, margin: 1 });
+            }
+          }, 50);
+        }
+      }
+    }
+
+    function selectSession(sess) {
+      sound.playClick();
+      State.bookingData.session = sess;
+      renderBookingStep();
+    }
+
+    function selectTier(idx) {
+      sound.playClick();
+      State.bookingData.selectedTier = State.bookingEvent.tiers[idx];
+      renderBookingStep();
+    }
+
+    function toggleSeat(seatId, isVip) {
+      sound.playClick();
+      const idx = State.bookingData.selectedSeats.indexOf(seatId);
+      if (idx > -1) {
+        State.bookingData.selectedSeats.splice(idx, 1);
+      } else {
+        State.bookingData.selectedSeats.push(seatId);
+      }
+      renderBookingStep();
+    }
+
+    function toggleAddon(addonId) {
+      sound.playClick();
+      const addon = State.bookingEvent.addons.find(a => a.id === addonId);
+      if (!addon) return;
+
+      const idx = State.bookingData.selectedAddons.findIndex(a => a.id === addonId);
+      if (idx > -1) {
+        State.bookingData.selectedAddons.splice(idx, 1);
+      } else {
+        State.bookingData.selectedAddons.push(addon);
+      }
+      renderBookingStep();
+    }
+
+    function applyPromoCode() {
+      sound.playClick();
+      const input = document.getElementById('promo-input');
+      const code = (input ? input.value : '').trim().toUpperCase();
+
+      if (code === 'EARLYBIRD') {
+        State.bookingData.promoCode = code;
+        State.bookingData.discount = 300;
+        showToast('🎉 ใช้โค้ด EARLYBIRD ลด ฿300 สำเร็จ!');
+      } else if (code === 'AURA500' || code === 'VIP2026') {
+        State.bookingData.promoCode = code;
+        State.bookingData.discount = 500;
+        showToast('🎉 ใช้โค้ด AURA500 ลด ฿500 สำเร็จ!');
+      } else {
+        showToast('❌ โค้ดโปรโมชั่นไม่ถูกต้องหรือหมดอายุ');
+      }
+      calculateRunningTotal();
+    }
+
+    function selectPayment(method) {
+      sound.playClick();
+      State.bookingData.paymentMethod = method;
+      renderBookingStep();
+    }
+
+    // Modal navigation next/prev
+    document.getElementById('modal-next-btn').onclick = () => {
+      sound.playClick();
+      if (State.bookingStep === 1) {
+        State.bookingStep = 2;
+        renderBookingStep();
+      } else if (State.bookingStep === 2) {
+        if (State.bookingEvent.hasSeatingMap && State.bookingData.selectedSeats.length === 0) {
+          showToast('⚠️ กรุณาเลือกที่นั่งอย่างน้อย 1 ที่นั่ง');
+          return;
+        }
+        State.bookingStep = 3;
+        renderBookingStep();
+      } else if (State.bookingStep === 3) {
+        const nameInput = document.getElementById('att-name');
+        const emailInput = document.getElementById('att-email');
+        if (nameInput) State.bookingData.attendeeName = nameInput.value;
+        if (emailInput) State.bookingData.attendeeEmail = emailInput.value;
+
+        if (!State.bookingData.attendeeName.trim() || !State.bookingData.attendeeEmail.trim()) {
+          showToast('⚠️ กรุณากรอกชื่อและอีเมลให้ครบถ้วน');
+          return;
+        }
+        State.bookingStep = 4;
+        renderBookingStep();
+      } else if (State.bookingStep === 4) {
+        completeBookingCheckout();
+      }
+    };
+
+    document.getElementById('modal-prev-btn').onclick = () => {
+      sound.playClick();
+      if (State.bookingStep > 1) {
+        State.bookingStep--;
+        renderBookingStep();
+      }
+    };
+
+    document.getElementById('modal-close-btn').onclick = closeBookingModal;
+
+    /* ==========================================================================
+       8. CHECKOUT & E-TICKET CONFIRMATION
+       ========================================================================== */
+    function completeBookingCheckout() {
+      sound.playSuccess();
+      closeBookingModal();
+
+      // Confetti Explosion
+      if (window.confetti) {
+        confetti({
+          particleCount: 120,
+          spread: 80,
+          origin: { y: 0.6 }
+        });
+      }
+
+      // Generate Booking Record
+      const refId = `AUR-${Math.floor(1000 + Math.random() * 9000)}`;
+      const totalPaid = calculateRunningTotal();
+
+      const newBooking = {
+        refId: refId,
+        event: State.bookingEvent,
+        session: State.bookingData.session,
+        tier: State.bookingData.selectedTier,
+        seats: State.bookingData.selectedSeats,
+        qty: State.bookingData.selectedSeats.length || State.bookingData.tierQty,
+        addons: State.bookingData.selectedAddons,
+        attendeeName: State.bookingData.attendeeName,
+        attendeeEmail: State.bookingData.attendeeEmail,
+        total: totalPaid,
+        dateBooked: new Date().toISOString()
+      };
+
+      // Add to bookings list
+      State.bookingsList.unshift(newBooking);
+      saveBookings();
+
+      // Update event occupancy counter
+      State.bookingEvent.booked += newBooking.qty;
+      saveEvents();
+      renderEvents();
+
+      // Display E-Ticket Modal
+      displayETicket(newBooking);
+    }
+
+    function displayETicket(booking) {
+      document.getElementById('ticket-ref-no').textContent = `REF: #${booking.refId}`;
+      document.getElementById('ticket-event-title').textContent = booking.event.title;
+      document.getElementById('ticket-venue-text').textContent = booking.event.venue;
+      document.getElementById('ticket-datetime-text').textContent = `${booking.event.date} • ${booking.session}`;
+      document.getElementById('ticket-holder-text').textContent = booking.attendeeName;
+      document.getElementById('ticket-seats-text').textContent = 
+        booking.seats.length > 0 ? `ที่นั่ง: ${booking.seats.join(', ')} (${booking.tier.name})` : `${booking.tier.name} (x${booking.qty})`;
+      document.getElementById('ticket-total-paid').textContent = `฿${booking.total.toLocaleString()} (PAID)`;
+
+      // Generate Ticket QR Code
+      const qrCanvas = document.getElementById('ticket-qrcode-canvas');
+      if (qrCanvas && window.QRCode) {
+        QRCode.toCanvas(qrCanvas, `AURA-TICKET:${booking.refId}:${booking.attendeeEmail}:${booking.event.id}`, {
+          width: 170,
+          margin: 1,
+          color: { dark: '#0a0c16', light: '#ffffff' }
+        });
+      }
+
+      // ICS Calendar Export Button Handler
+      document.getElementById('download-ics-btn').onclick = () => exportICalendar(booking);
+      document.getElementById('print-ticket-btn').onclick = () => window.print();
+
+      document.getElementById('ticket-modal').classList.add('open');
+    }
+
+    document.getElementById('ticket-modal-close-btn').onclick = () => {
+      sound.playClick();
+      document.getElementById('ticket-modal').classList.remove('open');
+    };
+
+    /* ==========================================================================
+       9. .ICS CALENDAR FILE GENERATOR
+       ========================================================================== */
+    function exportICalendar(booking) {
+      sound.playClick();
+      const evt = booking.event;
+      const dateParts = evt.date.split('-');
+      const startStr = `${dateParts[0]}${dateParts[1]}${dateParts[2]}T090000Z`;
+      const endStr = `${dateParts[0]}${dateParts[1]}${dateParts[2]}T180000Z`;
+
+      const icsData = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//AURA Events Booking System//TH',
+        'CALSCALE:GREGORIAN',
+        'BEGIN:VEVENT',
+        `UID:${booking.refId}@auraevents.com`,
+        `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
+        `DTSTART:${startStr}`,
+        `DTEND:${endStr}`,
+        `SUMMARY:${evt.title}`,
+        `DESCRIPTION:AURA E-Ticket Ref #${booking.refId} for ${booking.attendeeName}. Venue: ${evt.venue}`,
+        `LOCATION:${evt.venue}`,
+        'STATUS:CONFIRMED',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      const blob = new Blob([icsData], { type: 'text/calendar;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = window.URL.createObjectURL(blob);
+      link.setAttribute('download', `${evt.title.replace(/[^a-zA-Z0-9]/g, '_')}_Ticket.ics`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showToast('📅 บันทึกไฟล์ iCalendar (.ics) เรียบร้อยแล้ว!');
+    }
+
+    /* ==========================================================================
+       10. "MY BOOKINGS" SLIDE-OVER DRAWER
+       ========================================================================== */
+    function renderMyBookingsDrawer() {
+      const list = document.getElementById('drawer-tickets-list');
+      if (State.bookingsList.length === 0) {
+        list.innerHTML = `
+          <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">🎟️</div>
+            <h4>ยังไม่มีประวัติการจอง</h4>
+            <p style="font-size: 0.85rem; margin-top: 0.4rem;">เลือกชมกิจกรรมน่าสนใจแล้วจองตั๋วได้ทันที</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = State.bookingsList.map(bk => `
+        <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 1.2rem; display: flex; flex-direction: column; gap: 0.8rem;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+              <span class="badge badge-emerald">CONFIRMED</span>
+              <h4 style="font-size: 1rem; margin-top: 0.4rem;">${bk.event.title}</h4>
+              <p style="font-size: 0.8rem; color: var(--text-muted);">📅 ${bk.event.date} • ${bk.session}</p>
+            </div>
+            <span style="font-weight: 700; font-size: 0.8rem; color: var(--accent-secondary);">#${bk.refId}</span>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.6rem; border-top: 1px solid var(--border-glass); font-size: 0.85rem;">
+            <div>
+              <span style="color: var(--text-muted);">ที่นั่ง/จำนวน:</span> 
+              <b>${bk.seats && bk.seats.length > 0 ? bk.seats.join(', ') : `${bk.qty} ใบ`}</b>
+            </div>
+            <div style="font-weight: 700; color: var(--accent-emerald);">฿${bk.total.toLocaleString()}</div>
+          </div>
+
+          <div style="display: flex; gap: 0.5rem; margin-top: 0.2rem;">
+            <button class="btn btn-secondary btn-sm" style="flex: 1;" onclick="displayETicket(State.bookingsList.find(b => b.refId === '${bk.refId}'))">
+              🎟️ ดู E-Ticket
+            </button>
+            <button class="btn btn-outline btn-sm" onclick="exportICalendar(State.bookingsList.find(b => b.refId === '${bk.refId}'))" title="Add to Calendar">
+              📅
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('my-bookings-btn').onclick = () => {
+      sound.playClick();
+      renderMyBookingsDrawer();
+      document.getElementById('my-bookings-backdrop').classList.add('open');
+      document.getElementById('my-bookings-drawer').classList.add('open');
+    };
+
+    function closeMyBookingsDrawer() {
+      sound.playClick();
+      document.getElementById('my-bookings-backdrop').classList.remove('open');
+      document.getElementById('my-bookings-drawer').classList.remove('open');
+    }
+
+    document.getElementById('my-bookings-backdrop').onclick = closeMyBookingsDrawer;
+    document.getElementById('drawer-close-btn').onclick = closeMyBookingsDrawer;
+
+    /* ==========================================================================
+       11. HOST / CREATE EVENT MODAL
+       ========================================================================== */
+    const createModal = document.getElementById('create-event-modal');
+    document.getElementById('create-event-btn').onclick = () => {
+      sound.playClick();
+      createModal.classList.add('open');
+    };
+    document.getElementById('create-modal-close-btn').onclick = () => {
+      sound.playClick();
+      createModal.classList.remove('open');
+    };
+    document.getElementById('create-modal-cancel-btn').onclick = () => {
+      sound.playClick();
+      createModal.classList.remove('open');
+    };
+
+    document.getElementById('save-new-event-btn').onclick = (e) => {
+      e.preventDefault();
+      sound.playSuccess();
+
+      const title = document.getElementById('new-event-title').value.trim();
+      const date = document.getElementById('new-event-date').value;
+      const time = document.getElementById('new-event-time').value.trim();
+      const venue = document.getElementById('new-event-venue').value.trim();
+      const price = parseInt(document.getElementById('new-event-price').value) || 0;
+      const capacity = parseInt(document.getElementById('new-event-capacity').value) || 100;
+      const category = document.getElementById('new-event-category').value;
+      const type = document.getElementById('new-event-type').value;
+      const desc = document.getElementById('new-event-desc').value.trim();
+
+      if (!title || !date || !time || !venue) {
+        showToast('⚠️ กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วน');
+        return;
+      }
+
+      const sampleImages = [
+        'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1200&q=80'
+      ];
+
+      const newEvt = {
+        id: `evt-${Date.now()}`,
+        title: title,
+        title_en: title,
+        category: category,
+        type: type,
+        date: date,
+        time: time,
+        venue: venue,
+        venue_en: venue,
+        price: price,
+        capacity: capacity,
+        booked: 0,
+        image: sampleImages[Math.floor(Math.random() * sampleImages.length)],
+        badge: '✨ NEW EVENT',
+        badge_type: 'badge-cyan',
+        hasSeatingMap: false,
+        description: desc || 'งานกิจกรรมพิเศษจัดขึ้นโดยผู้จัดอิสระผ่านระบบ AURA Events',
+        sessions: [time],
+        tiers: [
+          { name: 'Standard Ticket', price: price, desc: 'บัตรเข้าร่วมงานทั่วไป' }
+        ],
+        addons: []
+      };
+
+      State.events.unshift(newEvt);
+      saveEvents();
+      renderEvents();
+      createModal.classList.remove('open');
+      document.getElementById('create-event-form').reset();
+
+      showToast('🚀 สร้างและเผยแพร่กิจกรรมเรียบร้อยแล้ว!');
+    };
+
+    /* ==========================================================================
+       12. VIEW TOGGLE, SEARCH & FILTER EVENTS
+       ========================================================================== */
+    document.getElementById('view-grid-btn').onclick = () => {
+      sound.playClick();
+      State.viewMode = 'grid';
+      document.getElementById('view-grid-btn').classList.add('active');
+      document.getElementById('view-cal-btn').classList.remove('active');
+      document.getElementById('events-grid-container').style.display = 'grid';
+      document.getElementById('calendar-view-container').style.display = 'none';
+    };
+
+    document.getElementById('view-cal-btn').onclick = () => {
+      sound.playClick();
+      State.viewMode = 'calendar';
+      document.getElementById('view-cal-btn').classList.add('active');
+      document.getElementById('view-grid-btn').classList.remove('active');
+      document.getElementById('events-grid-container').style.display = 'none';
+      document.getElementById('calendar-view-container').style.display = 'block';
+      renderCalendar();
+    };
+
+    // Calendar Navigation
+    document.getElementById('cal-prev-btn').onclick = () => {
+      sound.playClick();
+      State.calCurrentDate.setMonth(State.calCurrentDate.getMonth() - 1);
+      renderCalendar();
+    };
+    document.getElementById('cal-next-btn').onclick = () => {
+      sound.playClick();
+      State.calCurrentDate.setMonth(State.calCurrentDate.getMonth() + 1);
+      renderCalendar();
+    };
+    document.getElementById('cal-today-btn').onclick = () => {
+      sound.playClick();
+      State.calCurrentDate = new Date(2026, 7, 1);
+      renderCalendar();
+    };
+
+    // Global Search Debounce
+    let searchTimeout = null;
+    document.getElementById('global-search').oninput = (e) => {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => {
+        State.searchQuery = e.target.value;
+        renderEvents();
+      }, 250);
+    };
+
+    // Filter Dropdowns
+    document.getElementById('filter-date-range').onchange = (e) => {
+      State.dateRange = e.target.value;
+      renderEvents();
+    };
+    document.getElementById('filter-price-range').onchange = (e) => {
+      State.priceRange = e.target.value;
+      renderEvents();
+    };
+    document.getElementById('filter-location-type').onchange = (e) => {
+      State.locationType = e.target.value;
+      renderEvents();
+    };
+    document.getElementById('filter-sort-by').onchange = (e) => {
+      State.sortBy = e.target.value;
+      renderEvents();
+    };
+
+    // Language Toggle
+    document.getElementById('lang-toggle-btn').onclick = () => {
+      sound.playClick();
+      State.lang = State.lang === 'th' ? 'en' : 'th';
+      document.getElementById('current-lang-label').textContent = State.lang.toUpperCase();
+      renderCategoryPills();
+      renderEvents();
+      if (State.viewMode === 'calendar') renderCalendar();
+      setHeroSlide(State.heroIndex);
+      showToast(State.lang === 'th' ? 'เปลี่ยนภาษาเป็น: ภาษาไทย' : 'Language switched to: English');
+    };
+
+    // Sound FX Toggle
+    document.getElementById('sound-toggle-btn').onclick = () => {
+      sound.muted = !sound.muted;
+      document.getElementById('sound-toggle-btn').textContent = sound.muted ? '🔇' : '🔊';
+      showToast(sound.muted ? 'ปิดเสียงเอฟเฟกต์แล้ว' : 'เปิดเสียงเอฟเฟกต์แล้ว');
+    };
+
+    // Toast Utility
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.innerHTML = `<span>✨</span> <span>${msg}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    /* ==========================================================================
+       13. START APPLICATION ON LOAD
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedData();
+      renderCategoryPills();
+      renderEvents();
+      initHeroBanner();
+      updateTicketBadge();
+    });
+  </script>
+</body>
+</html>

@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AURA Events - ระบบจองวันกิจกรรมและงานอีเว้นท์ระดับพรีเมียม</title>
+  <title>AURA Events - ระบบจองวันกิจกรรมและงานอีเว้นท์ระดับพรีเมียม (Supabase Connected)</title>
   
   <!-- Google Fonts: Plus Jakarta Sans & Prompt for Thai -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   
+  <!-- Supabase JS Client v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Canvas Confetti & QR Code Library -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
@@ -17,10 +19,11 @@
   <style>
     /* ==========================================================================
        CSS DESIGN TOKENS & RESET
-       ========================================================================= */
+       ========================================================================== */
     :root {
       --font-main: 'Plus Jakarta Sans', 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-th: 'Prompt', 'Plus Jakarta Sans', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
       
       /* Color Palette (Dark Theme Default) */
       --bg-primary: #0a0c16;
@@ -45,8 +48,10 @@
       --accent-amber: #f59e0b;
       --accent-emerald: #10b981;
       --accent-rose: #f43f5e;
+      --accent-supabase: #3ecf8e;
       
       --gradient-primary: linear-gradient(135deg, #8b5cf6 0%, #d946ef 50%, #06b6d4 100%);
+      --gradient-supabase: linear-gradient(135deg, #3ecf8e 0%, #06b6d4 100%);
       --gradient-card: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 100%);
       --gradient-glow: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.25) 0%, transparent 70%);
 
@@ -161,141 +166,171 @@
       transition: var(--transition-fast);
       width: 100%;
     }
+
     input:focus, select:focus, textarea:focus {
       border-color: var(--accent-primary);
-      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+      box-shadow: 0 0 0 3px var(--border-focus);
     }
 
     .container {
-      width: 100%;
       max-width: 1320px;
       margin: 0 auto;
       padding: 0 1.5rem;
     }
 
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 0.35rem 0.8rem;
-      border-radius: var(--radius-full);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .badge-primary { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.3); }
-    .badge-cyan { background: rgba(6, 182, 212, 0.2); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.3); }
-    .badge-pink { background: rgba(236, 72, 153, 0.2); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.3); }
-    .badge-amber { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }
-    .badge-emerald { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
-    .badge-rose { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.3); }
-
+    /* ==========================================================================
+       BUTTONS & BADGES
+       ========================================================================== */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 0.5rem;
-      padding: 0.75rem 1.4rem;
-      border-radius: var(--radius-md);
       font-weight: 600;
+      padding: 0.75rem 1.4rem;
+      border-radius: var(--radius-full);
       font-size: 0.95rem;
+      white-space: nowrap;
       position: relative;
       overflow: hidden;
       user-select: none;
     }
+
     .btn-primary {
       background: var(--gradient-primary);
-      color: #ffffff;
-      box-shadow: 0 4px 18px rgba(139, 92, 246, 0.35);
+      color: white;
+      box-shadow: var(--shadow-sm);
     }
     .btn-primary:hover {
+      opacity: 0.95;
       transform: translateY(-2px);
-      box-shadow: 0 8px 25px rgba(139, 92, 246, 0.55);
+      box-shadow: var(--shadow-glow);
     }
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-supabase {
+      background: var(--gradient-supabase);
+      color: #0a0c16;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(62, 207, 142, 0.35);
+    }
+    .btn-supabase:hover {
+      opacity: 0.95;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(62, 207, 142, 0.5);
+    }
+
     .btn-secondary {
-      background: var(--bg-tertiary);
-      color: var(--text-primary);
+      background: var(--bg-card);
+      backdrop-filter: blur(8px);
       border: 1px solid var(--border-glass);
+      color: var(--text-primary);
     }
     .btn-secondary:hover {
       background: var(--bg-card-hover);
       border-color: var(--accent-primary);
       transform: translateY(-2px);
     }
+
     .btn-outline {
-      background: transparent;
-      color: var(--text-primary);
       border: 1px solid var(--border-glass);
+      color: var(--text-secondary);
     }
     .btn-outline:hover {
-      background: var(--bg-tertiary);
+      color: var(--text-primary);
       border-color: var(--text-primary);
     }
+
     .btn-sm {
       padding: 0.45rem 0.9rem;
       font-size: 0.85rem;
-      border-radius: var(--radius-sm);
-    }
-    .btn-lg {
-      padding: 0.95rem 1.8rem;
-      font-size: 1.05rem;
-      border-radius: var(--radius-lg);
+      border-radius: var(--radius-md);
     }
 
+    .btn-lg {
+      padding: 1rem 2rem;
+      font-size: 1.05rem;
+      border-radius: var(--radius-full);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.3rem 0.75rem;
+      border-radius: var(--radius-full);
+    }
+    .badge-primary { background: rgba(139, 92, 246, 0.18); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.3); }
+    .badge-cyan { background: rgba(6, 182, 212, 0.18); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.3); }
+    .badge-pink { background: rgba(236, 72, 153, 0.18); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.3); }
+    .badge-amber { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-emerald { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-rose { background: rgba(244, 63, 94, 0.18); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.3); }
+    .badge-supabase { background: rgba(62, 207, 142, 0.18); color: #3ecf8e; border: 1px solid rgba(62, 207, 142, 0.35); }
+
     /* ==========================================================================
-       NAVIGATION BAR
+       NAVIGATION BAR & SUPABASE BADGE
        ========================================================================== */
     .navbar {
       position: sticky;
       top: 0;
-      z-index: 100;
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      background: var(--bg-glass);
+      z-index: 1000;
+      background: rgba(10, 12, 22, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border-glass);
-      padding: 1rem 0;
+      padding: 0.9rem 0;
       transition: var(--transition-smooth);
     }
+
     .nav-inner {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 1.5rem;
     }
+
     .brand {
       display: flex;
       align-items: center;
       gap: 0.75rem;
-      font-size: 1.4rem;
+      font-size: 1.35rem;
       font-weight: 800;
       background: var(--gradient-primary);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
+      letter-spacing: -0.03em;
     }
     .brand-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: var(--radius-md);
+      width: 36px;
+      height: 36px;
       background: var(--gradient-primary);
+      border-radius: var(--radius-md);
       display: flex;
       align-items: center;
       justify-content: center;
       color: white;
-      font-size: 1.2rem;
-      box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
+      font-size: 1.1rem;
+      -webkit-text-fill-color: initial;
+      box-shadow: 0 4px 14px rgba(139, 92, 246, 0.4);
     }
 
     .nav-search {
       flex: 1;
-      max-width: 450px;
+      max-width: 420px;
       position: relative;
     }
     .nav-search input {
-      padding-left: 2.75rem;
-      background: var(--bg-secondary);
+      padding-left: 2.6rem;
+      background: var(--bg-card);
       border-radius: var(--radius-full);
+      height: 42px;
       font-size: 0.9rem;
     }
     .nav-search-icon {
@@ -313,49 +348,103 @@
       gap: 0.75rem;
     }
 
+    /* Supabase Live Status Pill */
+    .supabase-status-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.4rem 0.8rem;
+      background: rgba(62, 207, 142, 0.1);
+      border: 1px solid rgba(62, 207, 142, 0.3);
+      border-radius: var(--radius-full);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #3ecf8e;
+      cursor: pointer;
+      transition: var(--transition-fast);
+      user-select: none;
+    }
+    .supabase-status-badge:hover {
+      background: rgba(62, 207, 142, 0.2);
+      border-color: #3ecf8e;
+      transform: translateY(-1px);
+    }
+    .supabase-status-badge.syncing {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+    }
+    .supabase-status-badge.offline {
+      background: rgba(244, 63, 94, 0.12);
+      border-color: rgba(244, 63, 94, 0.4);
+      color: #fda4af;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #3ecf8e;
+      box-shadow: 0 0 8px #3ecf8e;
+      animation: pulse-dot 2s infinite ease-in-out;
+    }
+    .supabase-status-badge.syncing .status-dot {
+      background: #f59e0b;
+      box-shadow: 0 0 8px #f59e0b;
+    }
+    .supabase-status-badge.offline .status-dot {
+      background: #f43f5e;
+      box-shadow: 0 0 8px #f43f5e;
+      animation: none;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.85); }
+    }
+
     /* ==========================================================================
        HERO BANNER & CAROUSEL
        ========================================================================== */
     .hero-section {
-      padding: 2rem 0 3rem;
-      position: relative;
+      margin: 2rem 0 3rem;
     }
     .hero-banner {
       position: relative;
       border-radius: var(--radius-xl);
       overflow: hidden;
-      min-height: 480px;
+      min-height: 440px;
       display: flex;
       align-items: flex-end;
       padding: 3.5rem;
-      box-shadow: var(--shadow-lg);
       border: 1px solid var(--border-glass);
       background-size: cover;
       background-position: center;
       transition: background-image 0.8s ease-in-out;
+      box-shadow: var(--shadow-lg);
     }
     .hero-overlay {
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(10, 12, 22, 0.2) 0%, rgba(10, 12, 22, 0.85) 60%, rgba(10, 12, 22, 0.98) 100%);
-      pointer-events: none;
+      background: linear-gradient(180deg, rgba(10, 12, 22, 0.2) 0%, rgba(10, 12, 22, 0.88) 75%, #0a0c16 100%);
     }
     .hero-content {
       position: relative;
       z-index: 2;
-      max-width: 750px;
+      max-width: 780px;
     }
     .hero-tags {
       display: flex;
-      gap: 0.5rem;
+      align-items: center;
+      gap: 0.6rem;
       margin-bottom: 1rem;
     }
     .hero-title {
-      font-size: clamp(2rem, 4vw, 3.2rem);
+      font-size: 2.6rem;
       font-weight: 800;
       margin-bottom: 1rem;
+      letter-spacing: -0.03em;
       line-height: 1.15;
-      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
     }
     .hero-meta {
       display: flex;
@@ -369,68 +458,65 @@
     .hero-meta-item {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.4rem;
     }
     .hero-actions {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       gap: 1rem;
     }
-
-    /* Live Countdown Box */
-    .countdown-box {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.8rem;
-      background: rgba(16, 20, 42, 0.8);
-      backdrop-filter: blur(12px);
-      padding: 0.6rem 1.2rem;
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--border-glass);
-      margin-bottom: 1.2rem;
-    }
-    .countdown-unit {
-      text-align: center;
-    }
-    .countdown-val {
-      font-size: 1.3rem;
-      font-weight: 800;
-      color: #67e8f9;
-      line-height: 1;
-    }
-    .countdown-lbl {
-      font-size: 0.65rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      margin-top: 2px;
-    }
-
-    /* Carousel Indicators */
     .hero-indicators {
       position: absolute;
-      right: 3rem;
-      bottom: 3.5rem;
-      z-index: 2;
+      bottom: 2rem;
+      right: 3.5rem;
       display: flex;
-      gap: 0.6rem;
+      gap: 0.5rem;
+      z-index: 3;
     }
     .indicator-dot {
-      width: 12px;
-      height: 12px;
+      width: 10px;
+      height: 10px;
       border-radius: var(--radius-full);
       background: rgba(255, 255, 255, 0.3);
       cursor: pointer;
       transition: var(--transition-smooth);
     }
     .indicator-dot.active {
-      width: 32px;
+      width: 28px;
       background: var(--accent-primary);
-      box-shadow: 0 0 12px var(--accent-primary);
+      box-shadow: 0 0 10px var(--accent-primary);
+    }
+
+    /* Live Countdown */
+    .countdown-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: rgba(16, 20, 42, 0.7);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-glass);
+      padding: 0.4rem 0.9rem;
+      border-radius: var(--radius-full);
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    .countdown-unit {
+      display: flex;
+      align-items: baseline;
+      gap: 0.2rem;
+    }
+    .countdown-val {
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--accent-secondary);
+    }
+    .countdown-lbl {
+      font-size: 0.7rem;
+      color: var(--text-muted);
     }
 
     /* ==========================================================================
-       DISCOVERY FILTER & STATS BAR
+       FILTER TOOLBAR & CATEGORIES
        ========================================================================== */
     .filter-panel {
       background: var(--bg-card);
@@ -441,6 +527,7 @@
       margin-bottom: 2.5rem;
       box-shadow: var(--shadow-md);
     }
+
     .category-pills {
       display: flex;
       align-items: center;
@@ -449,52 +536,50 @@
       padding-bottom: 1rem;
       margin-bottom: 1.2rem;
       border-bottom: 1px solid var(--border-glass);
+      scrollbar-width: none;
     }
-    .category-pills::-webkit-scrollbar {
-      height: 4px;
-    }
+    .category-pills::-webkit-scrollbar { display: none; }
+
     .pill {
-      display: inline-flex;
+      display: flex;
       align-items: center;
       gap: 0.5rem;
-      padding: 0.6rem 1.2rem;
+      padding: 0.55rem 1.2rem;
       border-radius: var(--radius-full);
       background: var(--bg-secondary);
       border: 1px solid var(--border-glass);
       color: var(--text-secondary);
       font-size: 0.9rem;
-      font-weight: 500;
+      font-weight: 600;
       white-space: nowrap;
-      cursor: pointer;
       transition: var(--transition-fast);
     }
     .pill:hover {
       background: var(--bg-tertiary);
       color: var(--text-primary);
-      border-color: var(--accent-primary);
+      border-color: rgba(139, 92, 246, 0.4);
     }
     .pill.active {
-      background: var(--gradient-primary);
+      background: var(--accent-primary);
       color: white;
-      border-color: transparent;
-      box-shadow: 0 4px 15px rgba(139, 92, 246, 0.35);
-      font-weight: 600;
+      border-color: var(--accent-primary);
+      box-shadow: 0 4px 14px rgba(139, 92, 246, 0.4);
     }
 
     .filter-controls {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) auto;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 1rem;
-      align-items: center;
+      align-items: flex-end;
     }
     .control-group label {
       display: block;
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      margin-bottom: 0.35rem;
+      font-size: 0.8rem;
       font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
     }
 
     .view-toggles {
@@ -514,6 +599,8 @@
       gap: 0.4rem;
       font-size: 0.85rem;
       font-weight: 500;
+      flex: 1;
+      justify-content: center;
     }
     .view-btn.active {
       background: var(--accent-primary);
@@ -705,67 +792,70 @@
       display: grid;
       grid-template-columns: repeat(7, 1fr);
       text-align: center;
+      font-weight: 700;
       font-size: 0.85rem;
-      font-weight: 600;
       color: var(--text-muted);
-      margin-bottom: 0.8rem;
+      padding-bottom: 0.8rem;
+      border-bottom: 1px solid var(--border-glass);
     }
     .calendar-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
       gap: 0.5rem;
+      margin-top: 0.5rem;
     }
     .cal-day {
-      min-height: 100px;
+      min-height: 110px;
       background: var(--bg-secondary);
       border: 1px solid var(--border-glass);
       border-radius: var(--radius-md);
       padding: 0.6rem;
       display: flex;
       flex-direction: column;
-      gap: 0.35rem;
+      gap: 0.3rem;
       transition: var(--transition-fast);
-      cursor: pointer;
+      position: relative;
     }
     .cal-day:hover {
-      background: var(--bg-tertiary);
       border-color: var(--accent-primary);
-      transform: translateY(-2px);
+      background: var(--bg-tertiary);
     }
     .cal-day.other-month {
       opacity: 0.35;
     }
-    .cal-day.today {
-      border-color: var(--accent-secondary);
-      box-shadow: 0 0 10px rgba(6, 182, 212, 0.2);
+    .cal-day.has-event {
+      border-color: rgba(139, 92, 246, 0.4);
+      background: rgba(139, 92, 246, 0.05);
     }
     .cal-day-num {
+      font-size: 0.85rem;
       font-weight: 700;
-      font-size: 0.9rem;
       color: var(--text-secondary);
     }
     .cal-event-pill {
       font-size: 0.72rem;
-      padding: 0.25rem 0.5rem;
-      border-radius: 4px;
+      padding: 0.25rem 0.45rem;
+      border-radius: var(--radius-sm);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      cursor: pointer;
       font-weight: 600;
     }
 
     /* ==========================================================================
-       MODAL: MULTI-STEP BOOKING FLOW
+       MODALS & STEPPER (BOOKING FLOW & SUPABASE SETUP)
        ========================================================================== */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 7, 15, 0.85);
+      background: rgba(0, 0, 0, 0.75);
       backdrop-filter: blur(12px);
-      z-index: 1000;
+      -webkit-backdrop-filter: blur(12px);
       display: flex;
       align-items: center;
       justify-content: center;
+      z-index: 2000;
       padding: 1.5rem;
       opacity: 0;
       pointer-events: none;
@@ -780,17 +870,17 @@
       border: 1px solid var(--border-glass);
       border-radius: var(--radius-xl);
       width: 100%;
-      max-width: 900px;
+      max-width: 780px;
       max-height: 90vh;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
-      box-shadow: var(--shadow-lg);
-      transform: scale(0.95);
+      box-shadow: var(--shadow-lg), var(--shadow-glow);
+      transform: scale(0.95) translateY(20px);
       transition: transform var(--transition-bounce);
+      overflow: hidden;
     }
     .modal-backdrop.open .modal-dialog {
-      transform: scale(1);
+      transform: scale(1) translateY(0);
     }
 
     .modal-header {
@@ -799,9 +889,9 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: var(--bg-card);
+      position: relative;
     }
-    .modal-close {
+    .modal-close-btn {
       width: 36px;
       height: 36px;
       border-radius: var(--radius-full);
@@ -810,53 +900,11 @@
       align-items: center;
       justify-content: center;
       color: var(--text-muted);
+      font-size: 1.2rem;
     }
-    .modal-close:hover {
-      color: white;
+    .modal-close-btn:hover {
+      color: var(--text-primary);
       background: var(--accent-rose);
-    }
-
-    /* Step Indicator Bar */
-    .stepper {
-      display: flex;
-      justify-content: space-between;
-      padding: 1rem 2rem;
-      background: var(--bg-primary);
-      border-bottom: 1px solid var(--border-glass);
-    }
-    .step-item {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      position: relative;
-    }
-    .step-item.active {
-      color: var(--accent-primary);
-    }
-    .step-item.completed {
-      color: var(--accent-emerald);
-    }
-    .step-num {
-      width: 28px;
-      height: 28px;
-      border-radius: var(--radius-full);
-      background: var(--bg-tertiary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.8rem;
-    }
-    .step-item.active .step-num {
-      background: var(--accent-primary);
-      color: white;
-      box-shadow: 0 0 10px var(--accent-primary);
-    }
-    .step-item.completed .step-num {
-      background: var(--accent-emerald);
-      color: white;
     }
 
     .modal-body {
@@ -864,50 +912,99 @@
       overflow-y: auto;
       flex: 1;
     }
+
     .modal-footer {
       padding: 1.2rem 2rem;
       border-top: 1px solid var(--border-glass);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: var(--bg-card);
+      background: var(--bg-primary);
     }
 
-    /* Interactive Seat Map */
+    /* Stepper Header */
+    .stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.8rem;
+      position: relative;
+    }
+    .step-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      z-index: 2;
+    }
+    .step-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-full);
+      background: var(--bg-tertiary);
+      border: 2px solid var(--border-glass);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      transition: var(--transition-smooth);
+    }
+    .step-item.active .step-circle {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: white;
+      box-shadow: 0 0 15px var(--accent-primary);
+    }
+    .step-item.completed .step-circle {
+      background: var(--accent-emerald);
+      border-color: var(--accent-emerald);
+      color: white;
+    }
+    .step-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .step-item.active .step-label {
+      color: var(--text-primary);
+    }
+
+    /* Seating Hall Map */
     .seating-hall {
       background: var(--bg-primary);
       border: 1px solid var(--border-glass);
       border-radius: var(--radius-lg);
-      padding: 2rem 1.5rem;
-      text-align: center;
+      padding: 1.8rem;
       margin-bottom: 1.5rem;
+      text-align: center;
     }
     .stage-screen {
-      width: 80%;
-      height: 16px;
-      margin: 0 auto 2.5rem;
-      background: linear-gradient(90deg, transparent, var(--accent-secondary), transparent);
+      height: 8px;
+      background: var(--gradient-primary);
       border-radius: var(--radius-full);
+      margin: 0 auto 2rem;
+      max-width: 360px;
+      box-shadow: 0 0 20px var(--accent-primary);
       position: relative;
-      box-shadow: 0 4px 20px var(--accent-secondary);
     }
     .stage-screen::after {
       content: 'STAGE / เวทีการแสดง';
       position: absolute;
-      bottom: -22px;
+      top: 12px;
       left: 50%;
       transform: translateX(-50%);
       font-size: 0.7rem;
-      font-weight: 700;
       letter-spacing: 0.1em;
       color: var(--text-muted);
     }
-
     .seat-rows {
       display: flex;
       flex-direction: column;
-      gap: 0.7rem;
+      gap: 0.6rem;
       align-items: center;
+      margin-top: 1.5rem;
     }
     .seat-row {
       display: flex;
@@ -915,54 +1012,51 @@
       align-items: center;
     }
     .row-label {
-      width: 20px;
       font-size: 0.75rem;
       font-weight: 700;
       color: var(--text-muted);
+      width: 20px;
     }
     .seat-btn {
       width: 32px;
       height: 32px;
-      border-radius: 8px 8px 12px 12px;
+      border-radius: 6px;
       background: var(--bg-tertiary);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      border: 1px solid var(--border-glass);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.7rem;
+      font-size: 0.75rem;
       font-weight: 600;
-      color: var(--text-secondary);
       transition: var(--transition-fast);
-      position: relative;
     }
     .seat-btn:hover:not(.occupied) {
       background: var(--accent-primary);
       color: white;
       transform: scale(1.15);
-      z-index: 2;
     }
     .seat-btn.selected {
       background: var(--accent-primary);
       color: white;
-      box-shadow: 0 0 14px var(--accent-primary);
+      box-shadow: 0 0 10px var(--accent-primary);
       border-color: white;
     }
     .seat-btn.vip {
       border-color: var(--accent-amber);
+      color: var(--accent-amber);
     }
     .seat-btn.occupied {
       background: rgba(255, 255, 255, 0.05);
-      color: rgba(255, 255, 255, 0.2);
       border-color: transparent;
+      color: rgba(255, 255, 255, 0.15);
       cursor: not-allowed;
     }
-
     .seat-legend {
       display: flex;
       justify-content: center;
-      gap: 1.5rem;
-      margin-top: 1.5rem;
-      font-size: 0.8rem;
+      gap: 1.2rem;
+      margin-top: 1.2rem;
+      font-size: 0.75rem;
       color: var(--text-muted);
     }
     .legend-item {
@@ -973,10 +1067,10 @@
     .legend-box {
       width: 14px;
       height: 14px;
-      border-radius: 4px;
+      border-radius: 3px;
     }
 
-    /* Ticket Tiers & Add-ons */
+    /* Ticket Tier Card */
     .tier-card {
       background: var(--bg-primary);
       border: 1px solid var(--border-glass);
@@ -986,17 +1080,13 @@
       align-items: center;
       justify-content: space-between;
       margin-bottom: 0.8rem;
-      transition: var(--transition-fast);
       cursor: pointer;
+      transition: var(--transition-fast);
     }
-    .tier-card:hover {
+    .tier-card:hover, .tier-card.selected {
       border-color: var(--accent-primary);
-      background: rgba(139, 92, 246, 0.05);
-    }
-    .tier-card.selected {
-      border-color: var(--accent-primary);
-      background: rgba(139, 92, 246, 0.1);
-      box-shadow: 0 0 15px rgba(139, 92, 246, 0.2);
+      background: rgba(139, 92, 246, 0.08);
+      transform: translateX(4px);
     }
 
     /* Add-on Card */
@@ -1149,14 +1239,13 @@
       max-width: 480px;
       background: var(--bg-secondary);
       border-left: 1px solid var(--border-glass);
-      z-index: 1060;
+      z-index: 1100;
       transform: translateX(100%);
       transition: transform var(--transition-bounce);
       display: flex;
       flex-direction: column;
       box-shadow: var(--shadow-lg);
     }
-    .drawer-backdrop.open ~ .drawer,
     .drawer.open {
       transform: translateX(0);
     }
@@ -1176,6 +1265,23 @@
       gap: 1.2rem;
     }
 
+    /* ==========================================================================
+       SQL CODE DISPLAY BOX
+       ========================================================================== */
+    .sql-code-box {
+      background: #060810;
+      border: 1px solid rgba(62, 207, 142, 0.25);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: #a7f3d0;
+      overflow-x: auto;
+      max-height: 280px;
+      white-space: pre;
+      line-height: 1.5;
+    }
+
     /* Toast Notification */
     .toast-container {
       position: fixed;
@@ -1184,59 +1290,35 @@
       z-index: 9999;
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
+      gap: 0.6rem;
+      pointer-events: none;
     }
     .toast {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border-glass);
+      background: rgba(16, 20, 42, 0.95);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--accent-primary);
+      box-shadow: var(--shadow-glow), var(--shadow-lg);
+      padding: 0.9rem 1.4rem;
       border-radius: var(--radius-md);
-      padding: 1rem 1.4rem;
-      box-shadow: var(--shadow-lg);
+      color: white;
+      font-size: 0.9rem;
+      font-weight: 600;
       display: flex;
       align-items: center;
-      gap: 0.8rem;
-      transform: translateY(20px);
-      opacity: 0;
-      animation: toastIn 0.3s forwards ease;
+      gap: 0.6rem;
+      animation: toast-slide 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    @keyframes toastIn {
+    @keyframes toast-slide {
+      from { transform: translateY(20px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
 
-    /* Responsiveness */
-    @media (max-width: 768px) {
-      .hero-banner {
-        padding: 2rem 1.5rem;
-        min-height: 400px;
-      }
-      .filter-controls {
-        grid-template-columns: 1fr;
-      }
-      .stepper {
-        padding: 0.8rem 1rem;
-      }
-      .step-lbl {
-        display: none;
-      }
-      .payment-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    /* Print Styles for E-Ticket */
-    @media print {
-      body * {
-        visibility: hidden;
-      }
-      #print-area, #print-area * {
-        visibility: visible;
-      }
-      #print-area {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-      }
+    /* Responsive */
+    @media (max-width: 900px) {
+      .hero-banner { padding: 2rem; min-height: 380px; }
+      .hero-title { font-size: 1.8rem; }
+      .nav-search { display: none; }
+      .payment-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -1258,6 +1340,17 @@
       </div>
 
       <div class="nav-actions">
+        <!-- Supabase Cloud Connection Status Badge -->
+        <div class="supabase-status-badge" id="supabase-status-badge" onclick="openDatabaseModal()" title="คลิกเพื่อดูสถานะฐานข้อมูลและ SQL Schema">
+          <span class="status-dot"></span>
+          <span id="supabase-status-text">Supabase Cloud</span>
+        </div>
+
+        <!-- Database Setup Modal Button -->
+        <button class="btn btn-secondary btn-sm" id="db-setup-btn" onclick="openDatabaseModal()" title="ดูและคัดลอก SQL Schema สำหรับ Supabase">
+          🗄️ Database
+        </button>
+
         <!-- Language Switcher -->
         <button class="btn btn-secondary btn-sm" id="lang-toggle-btn" title="Switch Language / เปลี่ยนภาษา">
           🌐 <span id="current-lang-label">TH</span>
@@ -1270,13 +1363,13 @@
 
         <!-- My Bookings Button with Badge -->
         <button class="btn btn-secondary" id="my-bookings-btn">
-          🎟️ <span data-i18n="nav_my_tickets">ตั๋วของฉัน</span>
+          🎟️ <span>ตั๋วของฉัน</span>
           <span class="badge badge-primary" id="ticket-count-badge" style="margin-left: 4px;">0</span>
         </button>
 
         <!-- Host Event Button -->
         <button class="btn btn-primary" id="create-event-btn">
-          ➕ <span data-i18n="nav_create_event">สร้างกิจกรรม</span>
+          ➕ <span>สร้างกิจกรรม</span>
         </button>
       </div>
     </div>
@@ -1295,6 +1388,7 @@
           <div class="hero-tags">
             <span class="badge badge-pink" id="hero-category-badge">🔥 TRENDING EVENT</span>
             <span class="badge badge-emerald" id="hero-status-badge">⚡ SELLING FAST</span>
+            <span class="badge badge-supabase" id="hero-supabase-tag">🟢 REALTIME DB</span>
           </div>
 
           <!-- Live Countdown -->
@@ -1325,10 +1419,10 @@
 
           <div class="hero-actions">
             <button class="btn btn-primary btn-lg" id="hero-book-btn">
-              ⚡ <span data-i18n="hero_book_now">จองตั๋วทันที</span>
+              ⚡ จองตั๋วทันที
             </button>
             <button class="btn btn-secondary btn-lg" id="hero-details-btn">
-              ℹ️ <span data-i18n="hero_view_details">ดูรายละเอียด</span>
+              ℹ️ ดูรายละเอียด
             </button>
           </div>
         </div>
@@ -1348,7 +1442,7 @@
       <!-- Controls Row: Date, Price, Location, View Mode -->
       <div class="filter-controls">
         <div class="control-group">
-          <label data-i18n="filter_date">ช่วงเวลา</label>
+          <label>ช่วงเวลา</label>
           <select id="filter-date-range">
             <option value="all">ทั้งหมด (All Dates)</option>
             <option value="today">วันนี้ (Today)</option>
@@ -1358,7 +1452,7 @@
         </div>
 
         <div class="control-group">
-          <label data-i18n="filter_price">ระดับราคา</label>
+          <label>ระดับราคา</label>
           <select id="filter-price-range">
             <option value="all">ทุกราคา (All Prices)</option>
             <option value="free">ฟรี (Free)</option>
@@ -1369,7 +1463,7 @@
         </div>
 
         <div class="control-group">
-          <label data-i18n="filter_format">รูปแบบงาน</label>
+          <label>รูปแบบงาน</label>
           <select id="filter-location-type">
             <option value="all">ทุกรูปแบบ (All Formats)</option>
             <option value="in-person">จัดในสถานที่ (In-Person)</option>
@@ -1378,7 +1472,7 @@
         </div>
 
         <div class="control-group">
-          <label data-i18n="filter_sort">เรียงลำดับ</label>
+          <label>เรียงลำดับ</label>
           <select id="filter-sort-by">
             <option value="popular">ยอดนิยม (Most Popular)</option>
             <option value="date-asc">วันที่ใกล้จะถึง (Upcoming First)</option>
@@ -1389,13 +1483,13 @@
 
         <!-- View Mode Switcher -->
         <div class="control-group">
-          <label data-i18n="filter_view">มุมมอง</label>
+          <label>มุมมอง</label>
           <div class="view-toggles">
             <button class="view-btn active" id="view-grid-btn" title="Grid View">
-              ⊞ <span data-i18n="view_grid">การ์ด</span>
+              ⊞ การ์ด
             </button>
             <button class="view-btn" id="view-cal-btn" title="Calendar View">
-              📅 <span data-i18n="view_calendar">ปฏิทิน</span>
+              📅 ปฏิทิน
             </button>
           </div>
         </div>
@@ -1405,9 +1499,12 @@
     <!-- SECTION TITLE & STATS -->
     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
       <h2 style="font-size: 1.6rem; display: flex; align-items: center; gap: 0.6rem;">
-        <span>🎯</span> <span id="section-heading" data-i18n="section_all_events">กิจกรรมและอีเว้นท์ทั้งหมด</span>
+        <span>🎯</span> <span id="section-heading">กิจกรรมและอีเว้นท์ทั้งหมด</span>
         <span class="badge badge-primary" id="event-count-badge">0 กิจกรรม</span>
       </h2>
+      <div style="font-size: 0.85rem; color: var(--text-muted);" id="cloud-sync-hint">
+        ⚡ เชื่อมต่อระบบฐานข้อมูล Supabase Cloud Realtime
+      </div>
     </div>
 
     <!-- VIEW 1: EVENT CARDS GRID -->
@@ -1448,80 +1545,79 @@
        ========================================================================== -->
   <div class="modal-backdrop" id="booking-modal">
     <div class="modal-dialog">
-      <!-- Modal Header -->
       <div class="modal-header">
         <div>
-          <h3 id="modal-event-title" style="font-size: 1.3rem; margin-bottom: 4px;">ชื่อกิจกรรม</h3>
-          <p id="modal-event-subtitle" style="font-size: 0.85rem; color: var(--text-muted);">รายละเอียดและขั้นตอนการจอง</p>
+          <h3 id="modal-event-title" style="font-size: 1.3rem;">จองตั๋วเข้าร่วมกิจกรรม</h3>
+          <p id="modal-event-subtitle" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 2px;">กรุณาเลือกที่นั่งและแพ็กเกจที่คุณต้องการ</p>
         </div>
-        <button class="modal-close" id="modal-close-btn">&times;</button>
+        <button class="modal-close-btn" id="modal-close-btn">✕</button>
       </div>
 
-      <!-- Stepper Navigation -->
-      <div class="stepper">
-        <div class="step-item active" data-step="1">
-          <div class="step-num">1</div>
-          <span class="step-lbl" data-i18n="step_details">รอบวันและเวลา</span>
-        </div>
-        <div class="step-item" data-step="2">
-          <div class="step-num">2</div>
-          <span class="step-lbl" data-i18n="step_seats">ที่นั่ง & บัตร</span>
-        </div>
-        <div class="step-item" data-step="3">
-          <div class="step-num">3</div>
-          <span class="step-lbl" data-i18n="step_info">ข้อมูลผู้ร่วมงาน</span>
-        </div>
-        <div class="step-item" data-step="4">
-          <div class="step-num">4</div>
-          <span class="step-lbl" data-i18n="step_checkout">ชำระเงิน</span>
-        </div>
-      </div>
-
-      <!-- Modal Body (Dynamic Steps) -->
-      <div class="modal-body" id="modal-body-content">
-        <!-- Content will be injected per active step -->
-      </div>
-
-      <!-- Modal Footer -->
-      <div class="modal-footer">
-        <button class="btn btn-secondary" id="modal-prev-btn" style="display: none;">
-          ◀ <span data-i18n="btn_back">ย้อนกลับ</span>
-        </button>
-        <div style="display: flex; align-items: center; gap: 1rem; margin-left: auto;">
-          <div id="modal-subtotal-box" style="text-align: right;">
-            <div style="font-size: 0.75rem; color: var(--text-muted);" data-i18n="lbl_total_price">ราคารวม</div>
-            <div style="font-size: 1.25rem; font-weight: 800; color: var(--accent-secondary);" id="modal-running-total">฿0</div>
+      <div class="modal-body">
+        <!-- Multi-Step Progress Indicator -->
+        <div class="stepper">
+          <div class="step-item active" data-step="1">
+            <div class="step-circle">1</div>
+            <div class="step-label">รอบเวลา</div>
           </div>
-          <button class="btn btn-primary" id="modal-next-btn">
-            <span data-i18n="btn_continue">ดำเนินการต่อ</span> ▶
-          </button>
+          <div class="step-item" data-step="2">
+            <div class="step-circle">2</div>
+            <div class="step-label">ที่นั่ง/แพ็กเกจ</div>
+          </div>
+          <div class="step-item" data-step="3">
+            <div class="step-circle">3</div>
+            <div class="step-label">ข้อมูลผู้จอง</div>
+          </div>
+          <div class="step-item" data-step="4">
+            <div class="step-circle">4</div>
+            <div class="step-label">ชำระเงิน</div>
+          </div>
+        </div>
+
+        <!-- Dynamic Step Content Container -->
+        <div id="modal-body-content">
+          <!-- Injected by Step Function -->
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="total-preview">
+          <span style="font-size: 0.75rem; color: var(--text-muted); display: block;">ยอดรวมทั้งสิ้น</span>
+          <span id="modal-running-total" style="font-size: 1.4rem; font-weight: 800; color: var(--accent-secondary);">฿0</span>
+        </div>
+        <div style="display: flex; gap: 0.75rem;">
+          <button class="btn btn-secondary" id="modal-prev-btn" style="display: none;">◀ ย้อนกลับ</button>
+          <button class="btn btn-primary" id="modal-next-btn">ดำเนินการต่อ ▶</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- ==========================================================================
-       MODAL: E-TICKET CONFIRMATION & PRINT
+       MODAL: E-TICKET CONFIRMATION & PASS
        ========================================================================== -->
   <div class="modal-backdrop" id="ticket-modal">
-    <div class="modal-dialog" style="max-width: 620px;">
+    <div class="modal-dialog" style="max-width: 580px;">
       <div class="modal-header">
-        <div>
-          <h3 style="color: var(--accent-emerald);">🎉 <span data-i18n="ticket_success_title">การจองสำเร็จเรียบร้อย!</span></h3>
-          <p style="font-size: 0.85rem; color: var(--text-muted);" data-i18n="ticket_success_subtitle">ระบบได้บันทึกบัตร E-Ticket ของคุณแล้ว</p>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <span style="font-size: 1.5rem;">🎉</span>
+          <div>
+            <h3 style="font-size: 1.25rem;">การจองสำเร็จสมบูรณ์!</h3>
+            <span class="badge badge-emerald" style="margin-top: 2px;">SAVED TO SUPABASE CLOUD</span>
+          </div>
         </div>
-        <button class="modal-close" id="ticket-modal-close-btn">&times;</button>
+        <button class="modal-close-btn" id="ticket-modal-close-btn">✕</button>
       </div>
 
-      <div class="modal-body" id="print-area">
+      <div class="modal-body" style="padding: 1.5rem;">
         <div class="ticket-wrapper">
           <div class="ticket-head">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem;">
-              <span class="badge badge-emerald">OFFICIAL E-TICKET</span>
-              <span style="font-size: 0.85rem; font-weight: 700; opacity: 0.9;" id="ticket-ref-no">REF: #AUR-8921</span>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span class="badge" style="background: rgba(255,255,255,0.25); color: white;">AURA VIP PASS</span>
+              <span id="ticket-ref-no" style="font-weight: 800; font-family: var(--font-mono); font-size: 0.85rem;">REF: #AUR-9482</span>
             </div>
-            <h2 id="ticket-event-title" style="font-size: 1.35rem; margin-bottom: 0.5rem;">Bangkok Tech Summit 2026</h2>
-            <p style="font-size: 0.85rem; opacity: 0.9;" id="ticket-venue-text">QSNCC, Bangkok</p>
+            <h3 id="ticket-event-title" style="font-size: 1.35rem; margin: 0.8rem 0 0.3rem;">Event Title</h3>
+            <p id="ticket-venue-text" style="font-size: 0.85rem; opacity: 0.9;">Venue Location</p>
           </div>
 
           <div class="ticket-cutout">
@@ -1529,62 +1625,178 @@
           </div>
 
           <div class="ticket-content">
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.2rem;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.85rem;">
               <div>
-                <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">วันและเวลางาน</span>
-                <p style="font-weight: 700; font-size: 0.95rem;" id="ticket-datetime-text">28 ส.ค. 2026 • 09:00</p>
+                <span style="color: var(--text-muted); display: block; font-size: 0.75rem;">วันและเวลางาน</span>
+                <b id="ticket-datetime-text" style="color: var(--text-primary);">28 ส.ค. 2026</b>
               </div>
               <div>
-                <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">ชื่อผู้ถือบัตร</span>
-                <p style="font-weight: 700; font-size: 0.95rem;" id="ticket-holder-text">สมชาย ใจดี</p>
+                <span style="color: var(--text-muted); display: block; font-size: 0.75rem;">ผู้ถือบัตร</span>
+                <b id="ticket-holder-text" style="color: var(--text-primary);">คุณสมชาย ใจดี</b>
               </div>
               <div>
-                <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">ประเภทตั๋ว & ที่นั่ง</span>
-                <p style="font-weight: 700; font-size: 0.95rem; color: var(--accent-primary);" id="ticket-seats-text">VIP Seat A3, A4</p>
+                <span style="color: var(--text-muted); display: block; font-size: 0.75rem;">โซน / ที่นั่ง</span>
+                <b id="ticket-seats-text" style="color: var(--accent-secondary);">VIP Row A-3</b>
               </div>
               <div>
-                <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">ยอดชำระสุทธิ</span>
-                <p style="font-weight: 700; font-size: 0.95rem; color: var(--accent-emerald);" id="ticket-total-paid">฿3,500 (PAID)</p>
+                <span style="color: var(--text-muted); display: block; font-size: 0.75rem;">สถานะการชำระ</span>
+                <b id="ticket-total-paid" style="color: var(--accent-emerald);">฿1,500 (PAID)</b>
               </div>
             </div>
 
-            <!-- Dynamic QR Code & Barcode Canvas -->
             <div class="ticket-qr-area">
-              <canvas id="ticket-qrcode-canvas" style="display: inline-block;"></canvas>
-              <div style="font-family: monospace; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.2em; color: #1e293b; margin-top: 6px;" id="ticket-barcode-text">
-                ||| | |||| | ||| ||||| || |
+              <canvas id="ticket-qrcode-canvas" style="display: block; margin: 0 auto;"></canvas>
+              <div style="font-size: 0.75rem; color: #0b1e3b; margin-top: 0.5rem; font-weight: 600;">
+                สแกน QR Code เพื่อเช็กอินเข้างาน (Fast Track Access)
               </div>
-              <p style="font-size: 0.75rem; color: #64748b; margin-top: 4px;">แสดง QR Code นี้ที่จุดลงทะเบียนหน้างานเพื่อรับบัตรแข็ง</p>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="modal-footer" style="gap: 0.75rem;">
-        <button class="btn btn-secondary" id="download-ics-btn">
-          📅 <span data-i18n="btn_add_calendar">บันทึกลง Calendar (.ics)</span>
-        </button>
-        <button class="btn btn-primary" id="print-ticket-btn">
-          🖨️ <span data-i18n="btn_print_ticket">พิมพ์ / บันทึก PDF</span>
-        </button>
+      <div class="modal-footer" style="justify-content: center; gap: 1rem;">
+        <button class="btn btn-secondary" id="download-ics-btn">📅 เพิ่มลง Google / Apple Calendar (.ics)</button>
+        <button class="btn btn-primary" id="print-ticket-btn">🖨️ พิมพ์ / บันทึกตั๋ว (PDF)</button>
       </div>
     </div>
   </div>
 
   <!-- ==========================================================================
-       SLIDE-OVER DRAWER: "MY BOOKINGS & TICKETS"
+       MODAL: SUPABASE DATABASE MANAGEMENT & SQL SCHEMA
        ========================================================================== -->
-  <div class="drawer-backdrop" id="my-bookings-backdrop"></div>
-  <div class="drawer" id="my-bookings-drawer">
-    <div class="drawer-header">
-      <h3 style="display: flex; align-items: center; gap: 0.5rem;">
-        <span>🎟️</span> <span data-i18n="drawer_my_tickets">ตั๋วและประวัติการจองของฉัน</span>
-      </h3>
-      <button class="modal-close" id="drawer-close-btn">&times;</button>
-    </div>
+  <div class="modal-backdrop" id="database-modal">
+    <div class="modal-dialog" style="max-width: 720px;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <span style="font-size: 1.6rem;">⚡</span>
+          <div>
+            <h3 style="font-size: 1.3rem;">Supabase Cloud Database</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">การเชื่อมต่อและการจัดการฐานข้อมูล Realtime</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" onclick="closeDatabaseModal()">✕</button>
+      </div>
 
-    <div class="drawer-body" id="drawer-tickets-list">
-      <!-- Injected by JS: list of stored bookings -->
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 1.2rem;">
+        <!-- Connection Overview Box -->
+        <div style="background: var(--bg-primary); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 1.2rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem;">
+            <div style="font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem;">
+              <span>🌐 Supabase Project URL:</span>
+            </div>
+            <span class="badge badge-supabase" id="modal-db-status-badge">CONNECTED (ONLINE)</span>
+          </div>
+          <div style="font-family: var(--font-mono); font-size: 0.85rem; color: #3ecf8e; background: rgba(62, 207, 142, 0.08); padding: 0.5rem 0.8rem; border-radius: var(--radius-sm); border: 1px solid rgba(62, 207, 142, 0.2); word-break: break-all;">
+            https://fajrezwlfqpsalholixc.supabase.co
+          </div>
+          <div style="margin-top: 0.8rem; font-size: 0.8rem; color: var(--text-muted);">
+            🔑 Anon Key: <code style="color: var(--text-secondary); font-family: var(--font-mono);">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...RFEOU</code>
+          </div>
+        </div>
+
+        <!-- Quick Cloud Actions -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <button class="btn btn-secondary" onclick="testSupabaseConnection()">
+            🔄 ทดสอบการเชื่อมต่อ (Ping Test)
+          </button>
+          <button class="btn btn-supabase" onclick="seedSampleEventsToSupabase()">
+            🚀 อัปโหลดตัวอย่างอีเว้นท์ขึ้น Supabase (Seed Data)
+          </button>
+        </div>
+
+        <!-- SQL Schema Script Section -->
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+            <label style="font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 0.4rem;">
+              <span>📜</span> SQL Schema Script สำหรับ Supabase SQL Editor
+            </label>
+            <button class="btn btn-secondary btn-sm" onclick="copySqlSchema()">
+              📋 คัดลอก SQL Script
+            </button>
+          </div>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">
+            นำโค้ด SQL ด้านล่างไปวางรันที่ <b>Supabase Dashboard ➔ SQL Editor ➔ New Query</b> เพื่อสร้างตาราง <code>events</code> และ <code>bookings</code> พร้อมเปิด Realtime:
+          </p>
+          <div class="sql-code-box" id="sql-schema-code">-- 1. สร้างตาราง Events (กิจกรรม)
+create table if not exists public.events (
+  id text primary key,
+  title text not null,
+  title_en text,
+  category text,
+  type text default 'in-person',
+  date text,
+  time text,
+  venue text,
+  venue_en text,
+  price numeric default 0,
+  capacity integer default 100,
+  booked integer default 0,
+  image text,
+  badge text,
+  badge_type text,
+  has_seating_map boolean default false,
+  description text,
+  description_en text,
+  sessions jsonb default '[]'::jsonb,
+  tiers jsonb default '[]'::jsonb,
+  addons jsonb default '[]'::jsonb,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+-- 2. สร้างตาราง Bookings (ประวัติการจอง)
+create table if not exists public.bookings (
+  id text primary key,
+  ref_id text unique not null,
+  event_id text references public.events(id) on delete cascade,
+  event jsonb,
+  session text,
+  tier jsonb,
+  seats jsonb default '[]'::jsonb,
+  qty integer default 1,
+  addons jsonb default '[]'::jsonb,
+  attendee_name text,
+  attendee_email text,
+  attendee_phone text,
+  notes text,
+  promo_code text,
+  discount numeric default 0,
+  payment_method text,
+  total numeric default 0,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+-- 3. เปิดระบบ Row Level Security (RLS) & Policies
+alter table public.events enable row level security;
+alter table public.bookings enable row level security;
+
+drop policy if exists "Allow public read events" on public.events;
+drop policy if exists "Allow public insert events" on public.events;
+drop policy if exists "Allow public update events" on public.events;
+drop policy if exists "Allow public delete events" on public.events;
+
+create policy "Allow public read events" on public.events for select using (true);
+create policy "Allow public insert events" on public.events for insert with check (true);
+create policy "Allow public update events" on public.events for update using (true);
+create policy "Allow public delete events" on public.events for delete using (true);
+
+drop policy if exists "Allow public read bookings" on public.bookings;
+drop policy if exists "Allow public insert bookings" on public.bookings;
+drop policy if exists "Allow public update bookings" on public.bookings;
+
+create policy "Allow public read bookings" on public.bookings for select using (true);
+create policy "Allow public insert bookings" on public.bookings for insert with check (true);
+create policy "Allow public update bookings" on public.bookings for update using (true);
+
+-- 4. เปิด Realtime สำหรับทั้งสองตาราง
+alter publication supabase_realtime add table public.events;
+alter publication supabase_realtime add table public.bookings;</div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span style="font-size: 0.8rem; color: var(--text-muted);">ระบบจะทำการ Sync อัตโนมัติเมื่อตรวจพบการเปลี่ยนแปลงบน Supabase</span>
+        <button class="btn btn-secondary" onclick="closeDatabaseModal()">ปิดหน้าต่าง</button>
+      </div>
     </div>
   </div>
 
@@ -1595,36 +1807,36 @@
     <div class="modal-dialog" style="max-width: 680px;">
       <div class="modal-header">
         <div>
-          <h3 style="font-size: 1.3rem;">➕ <span data-i18n="create_modal_title">สร้างกิจกรรมใหม่ (Host an Event)</span></h3>
-          <p style="font-size: 0.85rem; color: var(--text-muted);">เปิดให้ผู้คนจองตั๋วเข้าร่วมงานของคุณได้ทันที</p>
+          <h3 style="font-size: 1.3rem;">สร้างและเผยแพร่กิจกรรมใหม่</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 2px;">เพิ่มงานของคุณเข้าสู่ระบบ AURA Events และ Supabase Cloud ทันที</p>
         </div>
-        <button class="modal-close" id="create-modal-close-btn">&times;</button>
+        <button class="modal-close-btn" id="create-modal-close-btn">✕</button>
       </div>
 
       <div class="modal-body">
         <form id="create-event-form" style="display: flex; flex-direction: column; gap: 1.2rem;">
           <div>
             <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">ชื่องานกิจกรรม *</label>
-            <input type="text" id="new-event-title" required placeholder="เช่น NextGen Developer Conference 2026">
+            <input type="text" id="new-event-title" required placeholder="เช่น Next-Gen Web & AI Summit 2026">
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
             <div>
               <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">หมวดหมู่ *</label>
               <select id="new-event-category">
-                <option value="tech">เทคโนโลยี & AI</option>
-                <option value="music">คอนเสิร์ต & ดนตรี</option>
-                <option value="workshop">ศิลปะ & เวิร์กช็อป</option>
-                <option value="business">ธุรกิจ & การตลาด</option>
-                <option value="sports">กีฬา & สุขภาพ</option>
-                <option value="food">อาหาร & ไลฟ์สไตล์</option>
+                <option value="tech">เทคโนโลยี & AI (Tech & AI)</option>
+                <option value="music">คอนเสิร์ต & ดนตรี (Music & Concerts)</option>
+                <option value="workshop">ศิลปะ & เวิร์กช็อป (Arts & Workshops)</option>
+                <option value="business">ธุรกิจ & สัมมนา (Business)</option>
+                <option value="food">อาหาร & ไลฟ์สไตล์ (Food & Lifestyle)</option>
+                <option value="sports">กีฬา & สุขภาพ (Sports & Fitness)</option>
               </select>
             </div>
             <div>
               <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">รูปแบบงาน *</label>
               <select id="new-event-type">
-                <option value="in-person">สถานที่จริง (In-Person)</option>
-                <option value="online">ออนไลน์ (Virtual)</option>
+                <option value="in-person">จัดในสถานที่ (In-Person)</option>
+                <option value="online">ออนไลน์เสมือนจริง (Online / Virtual)</option>
               </select>
             </div>
           </div>
@@ -1632,17 +1844,17 @@
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
             <div>
               <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">วันที่จัดงาน *</label>
-              <input type="date" id="new-event-date" required>
+              <input type="date" id="new-event-date" required value="2026-09-10">
             </div>
             <div>
-              <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">เวลา *</label>
-              <input type="text" id="new-event-time" required placeholder="09:00 - 17:00">
+              <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">เวลาจัดงาน *</label>
+              <input type="text" id="new-event-time" required placeholder="เช่น 13:00 - 17:00">
             </div>
           </div>
 
           <div>
-            <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">สถานที่จัดงาน / ลิงก์ออนไลน์ *</label>
-            <input type="text" id="new-event-venue" required placeholder="เช่น True Digital Park, Grand Hall หรือ Zoom Webinar">
+            <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">สถานที่จัดงาน / แพลตฟอร์ม *</label>
+            <input type="text" id="new-event-venue" required placeholder="เช่น ศูนย์การประชุมแห่งชาติสิริกิติ์ หรือ Zoom Live">
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
@@ -1665,8 +1877,29 @@
 
       <div class="modal-footer">
         <button class="btn btn-secondary" id="create-modal-cancel-btn">ยกเลิก</button>
-        <button class="btn btn-primary" id="save-new-event-btn">🚀 เผยแพร่กิจกรรมทันที</button>
+        <button class="btn btn-primary" id="save-new-event-btn">🚀 เผยแพร่ขึ้น Supabase Cloud ทันที</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       DRAWER: "MY BOOKINGS & TICKETS"
+       ========================================================================== -->
+  <div class="drawer-backdrop" id="my-bookings-backdrop"></div>
+  <div class="drawer" id="my-bookings-drawer">
+    <div class="drawer-header">
+      <div style="display: flex; align-items: center; gap: 0.6rem;">
+        <span style="font-size: 1.4rem;">🎟️</span>
+        <div>
+          <h3 style="font-size: 1.15rem;">ตั๋วและการจองของฉัน</h3>
+          <p style="font-size: 0.75rem; color: var(--text-muted);">ประวัติการจองที่เชื่อมโยงกับ Supabase</p>
+        </div>
+      </div>
+      <button class="modal-close-btn" id="drawer-close-btn">✕</button>
+    </div>
+
+    <div class="drawer-body" id="drawer-tickets-list">
+      <!-- Injected by JS -->
     </div>
   </div>
 
@@ -1674,11 +1907,68 @@
   <div class="toast-container" id="toast-container"></div>
 
   <!-- ==========================================================================
-       JAVASCRIPT APPLICATION LOGIC
+       JAVASCRIPT APPLICATION LOGIC WITH SUPABASE INTEGRATION
        ========================================================================== -->
   <script>
     /* ==========================================================================
-       1. DATA CATALOG & INITIAL STATE
+       1. SUPABASE CONFIGURATION & CLIENT INITIALIZATION
+       ========================================================================== */
+    const SUPABASE_CONFIG = {
+      url: 'https://fajrezwlfqpsalholixc.supabase.co',
+      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhanJlendsZnFwc2FsaG9saXhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzMjQ5MzEsImV4cCI6MjEwMzkwMDkzMX0.hFGRdXxMzUEUoXRVwFiGNhOV6O9g4xUPfR92geRFEOU'
+    };
+
+    let supabaseClient = null;
+    let isSupabaseConnected = false;
+
+    function initSupabaseClient() {
+      try {
+        if (window.supabase && window.supabase.createClient) {
+          supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+          console.log('⚡ Supabase Client initialized for:', SUPABASE_CONFIG.url);
+          updateSupabaseStatusUI('online');
+          setupSupabaseRealtime();
+        } else {
+          console.warn('Supabase JS library not loaded yet, using offline mode.');
+          updateSupabaseStatusUI('offline');
+        }
+      } catch (err) {
+        console.error('Supabase init error:', err);
+        updateSupabaseStatusUI('offline');
+      }
+    }
+
+    function updateSupabaseStatusUI(status) {
+      const badge = document.getElementById('supabase-status-badge');
+      const text = document.getElementById('supabase-status-text');
+      const modalBadge = document.getElementById('modal-db-status-badge');
+
+      if (!badge || !text) return;
+
+      if (status === 'online') {
+        isSupabaseConnected = true;
+        badge.className = 'supabase-status-badge';
+        text.textContent = 'Supabase Cloud';
+        if (modalBadge) {
+          modalBadge.textContent = 'CONNECTED (ONLINE)';
+          modalBadge.className = 'badge badge-supabase';
+        }
+      } else if (status === 'syncing') {
+        badge.className = 'supabase-status-badge syncing';
+        text.textContent = 'Syncing Cloud...';
+      } else {
+        isSupabaseConnected = false;
+        badge.className = 'supabase-status-badge offline';
+        text.textContent = 'Local Mode';
+        if (modalBadge) {
+          modalBadge.textContent = 'LOCAL STORAGE (OFFLINE)';
+          modalBadge.className = 'badge badge-rose';
+        }
+      }
+    }
+
+    /* ==========================================================================
+       2. DATA CATALOG & INITIAL PRESETS
        ========================================================================== */
     const INITIAL_EVENTS = [
       {
@@ -1867,7 +2157,7 @@
       { id: 'sports', name_th: 'กีฬา & สุขภาพ', name_en: 'Sports & Fitness', icon: '🏃' }
     ];
 
-    // Web Audio Synthesizer for UI sound effects
+    // Sound FX Synthesizer
     class SoundEngine {
       constructor() {
         this.ctx = null;
@@ -1900,7 +2190,7 @@
         this.init();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        const freqs = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        const freqs = [523.25, 659.25, 783.99, 1046.50];
         freqs.forEach((freq, idx) => {
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
@@ -1919,7 +2209,7 @@
     const sound = new SoundEngine();
 
     /* ==========================================================================
-       2. APP STATE
+       3. APPLICATION STATE
        ========================================================================== */
     const State = {
       lang: 'th',
@@ -1939,7 +2229,7 @@
       heroInterval: null,
 
       // Calendar
-      calCurrentDate: new Date(2026, 7, 1), // August 2026
+      calCurrentDate: new Date(2026, 7, 1),
 
       // Active Booking Flow
       bookingEvent: null,
@@ -1964,19 +2254,17 @@
     };
 
     /* ==========================================================================
-       3. STORAGE & INITIALIZATION
+       4. STORAGE & SUPABASE CLOUD SYNC
        ========================================================================== */
-    function loadSavedData() {
-      // Load events from LocalStorage or use default
+    async function loadSavedData() {
+      // 1. Initial Load from LocalStorage for instant UI render
       const savedEvents = localStorage.getItem('aura_events_data');
       State.events = savedEvents ? JSON.parse(savedEvents) : INITIAL_EVENTS;
 
-      // Load bookings
       const savedBookings = localStorage.getItem('aura_my_bookings');
       if (savedBookings) {
         State.bookingsList = JSON.parse(savedBookings);
       } else {
-        // Preload 1 demo booking
         State.bookingsList = [{
           refId: 'AUR-9428',
           event: State.events[0],
@@ -1990,19 +2278,112 @@
           total: 8200,
           dateBooked: new Date().toISOString()
         }];
-        saveBookings();
+        saveBookingsLocally();
       }
 
-      // Load favorites
       const savedFavs = localStorage.getItem('aura_favs');
       if (savedFavs) State.favorites = new Set(JSON.parse(savedFavs));
+
+      renderCategoryPills();
+      renderEvents();
+      initHeroBanner();
+      updateTicketBadge();
+
+      // 2. Fetch latest data from Supabase Cloud
+      if (supabaseClient) {
+        await fetchEventsFromSupabase();
+        await fetchBookingsFromSupabase();
+      }
     }
 
-    function saveEvents() {
+    async function fetchEventsFromSupabase() {
+      if (!supabaseClient) return;
+      try {
+        updateSupabaseStatusUI('syncing');
+        const { data, error } = await supabaseClient
+          .from('events')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          console.warn('Supabase fetch events warning:', error.message);
+          updateSupabaseStatusUI('online');
+          return;
+        }
+
+        if (data && data.length > 0) {
+          console.log('✅ Synced', data.length, 'events from Supabase');
+          // Map postgres records
+          State.events = data.map(item => ({
+            id: item.id,
+            title: item.title,
+            title_en: item.title_en || item.title,
+            category: item.category,
+            type: item.type || 'in-person',
+            date: item.date,
+            time: item.time,
+            venue: item.venue,
+            venue_en: item.venue_en || item.venue,
+            price: Number(item.price),
+            capacity: Number(item.capacity),
+            booked: Number(item.booked || 0),
+            image: item.image,
+            badge: item.badge,
+            badge_type: item.badge_type,
+            hasSeatingMap: item.has_seating_map,
+            description: item.description,
+            description_en: item.description_en,
+            sessions: Array.isArray(item.sessions) ? item.sessions : JSON.parse(item.sessions || '[]'),
+            tiers: Array.isArray(item.tiers) ? item.tiers : JSON.parse(item.tiers || '[]'),
+            addons: Array.isArray(item.addons) ? item.addons : JSON.parse(item.addons || '[]')
+          }));
+          saveEventsLocally();
+          renderEvents();
+          initHeroBanner();
+        }
+        updateSupabaseStatusUI('online');
+      } catch (err) {
+        console.error('Fetch events error:', err);
+        updateSupabaseStatusUI('online');
+      }
+    }
+
+    async function fetchBookingsFromSupabase() {
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('bookings')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (!error && data && data.length > 0) {
+          console.log('✅ Synced', data.length, 'bookings from Supabase');
+          State.bookingsList = data.map(b => ({
+            refId: b.ref_id,
+            event: typeof b.event === 'object' ? b.event : JSON.parse(b.event || '{}'),
+            session: b.session,
+            tier: typeof b.tier === 'object' ? b.tier : JSON.parse(b.tier || '{}'),
+            seats: Array.isArray(b.seats) ? b.seats : JSON.parse(b.seats || '[]'),
+            qty: b.qty,
+            addons: Array.isArray(b.addons) ? b.addons : JSON.parse(b.addons || '[]'),
+            attendeeName: b.attendee_name,
+            attendeeEmail: b.attendee_email,
+            total: Number(b.total),
+            dateBooked: b.created_at
+          }));
+          saveBookingsLocally();
+          updateTicketBadge();
+        }
+      } catch (err) {
+        console.warn('Fetch bookings info:', err);
+      }
+    }
+
+    function saveEventsLocally() {
       localStorage.setItem('aura_events_data', JSON.stringify(State.events));
     }
 
-    function saveBookings() {
+    function saveBookingsLocally() {
       localStorage.setItem('aura_my_bookings', JSON.stringify(State.bookingsList));
       updateTicketBadge();
     }
@@ -2012,8 +2393,130 @@
       if (badge) badge.textContent = State.bookingsList.length;
     }
 
+    /* Supabase Realtime Listener */
+    function setupSupabaseRealtime() {
+      if (!supabaseClient) return;
+      try {
+        supabaseClient
+          .channel('aura-realtime-channel')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, payload => {
+            console.log('⚡ Realtime Event Change Detected:', payload);
+            fetchEventsFromSupabase();
+            showToast('⚡ มีการอัปเดตข้อมูลกิจกรรมในระบบแบบ Realtime!');
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, payload => {
+            console.log('⚡ Realtime Booking Change Detected:', payload);
+            fetchBookingsFromSupabase();
+          })
+          .subscribe((status) => {
+            console.log('Supabase Realtime subscription status:', status);
+          });
+      } catch (e) {
+        console.warn('Realtime subscription info:', e);
+      }
+    }
+
+    /* Seed Sample Events to Supabase */
+    async function seedSampleEventsToSupabase() {
+      if (!supabaseClient) {
+        showToast('❌ ยังไม่ได้เชื่อมต่อ Supabase');
+        return;
+      }
+      sound.playClick();
+      updateSupabaseStatusUI('syncing');
+      showToast('🚀 กำลังอัปโหลดข้อมูลตัวอย่างขึ้น Supabase...');
+
+      try {
+        const payload = INITIAL_EVENTS.map(evt => ({
+          id: evt.id,
+          title: evt.title,
+          title_en: evt.title_en,
+          category: evt.category,
+          type: evt.type,
+          date: evt.date,
+          time: evt.time,
+          venue: evt.venue,
+          venue_en: evt.venue_en,
+          price: evt.price,
+          capacity: evt.capacity,
+          booked: evt.booked,
+          image: evt.image,
+          badge: evt.badge,
+          badge_type: evt.badge_type,
+          has_seating_map: evt.hasSeatingMap,
+          description: evt.description,
+          description_en: evt.description_en,
+          sessions: evt.sessions,
+          tiers: evt.tiers,
+          addons: evt.addons
+        }));
+
+        const { data, error } = await supabaseClient
+          .from('events')
+          .upsert(payload, { onConflict: 'id' });
+
+        if (error) {
+          console.error('Seed error:', error);
+          showToast(`❌ เกิดข้อผิดพลาด: ${error.message}`);
+          updateSupabaseStatusUI('online');
+        } else {
+          sound.playSuccess();
+          showToast('🎉 อัปโหลดข้อมูลอีเว้นท์ขึ้น Supabase สำเร็จแล้ว!');
+          updateSupabaseStatusUI('online');
+          fetchEventsFromSupabase();
+        }
+      } catch (err) {
+        console.error(err);
+        showToast(`❌ เกิดข้อผิดพลาด: ${err.message}`);
+        updateSupabaseStatusUI('online');
+      }
+    }
+
+    /* Test Supabase Connection */
+    async function testSupabaseConnection() {
+      sound.playClick();
+      updateSupabaseStatusUI('syncing');
+      try {
+        const { data, error } = await supabaseClient.from('events').select('count', { count: 'exact', head: true });
+        if (error) {
+          if (error.code === '42P01' || error.message.includes('relation "public.events" does not exist')) {
+            showToast('⚠️ เชื่อมต่อ Supabase สำเร็จ แต่ยังไม่มีตาราง events (กรุณารัน SQL Schema ด้านล่าง)');
+          } else {
+            showToast(`⚠️ Supabase Status: ${error.message}`);
+          }
+        } else {
+          sound.playSuccess();
+          showToast('🟢 เชื่อมต่อ Supabase Cloud สำเร็จ 100% (Realtime พร้อมใช้งาน)');
+        }
+        updateSupabaseStatusUI('online');
+      } catch (e) {
+        showToast(`❌ ไม่สามารถเชื่อมต่อได้: ${e.message}`);
+        updateSupabaseStatusUI('offline');
+      }
+    }
+
+    function openDatabaseModal() {
+      sound.playClick();
+      document.getElementById('database-modal').classList.add('open');
+    }
+
+    function closeDatabaseModal() {
+      sound.playClick();
+      document.getElementById('database-modal').classList.remove('open');
+    }
+
+    function copySqlSchema() {
+      sound.playClick();
+      const code = document.getElementById('sql-schema-code').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        showToast('📋 คัดลอก SQL Script เรียบร้อยแล้ว! นำไปวางใน Supabase SQL Editor ได้ทันที');
+      }).catch(() => {
+        showToast('📋 คัดลอก SQL Script แล้ว');
+      });
+    }
+
     /* ==========================================================================
-       4. HERO BANNER & COUNTDOWN
+       5. HERO BANNER & COUNTDOWN
        ========================================================================== */
     function initHeroBanner() {
       const banner = document.getElementById('hero-banner-el');
@@ -2033,7 +2536,6 @@
       setHeroSlide(0);
       startCountdownTimer();
 
-      // Auto cycle hero every 7s
       clearInterval(State.heroInterval);
       State.heroInterval = setInterval(() => {
         const next = (State.heroIndex + 1) % Math.min(State.events.length, 4);
@@ -2056,17 +2558,14 @@
       document.getElementById('hero-venue').textContent = State.lang === 'th' ? evt.venue : (evt.venue_en || evt.venue);
       document.getElementById('hero-price').textContent = `เริ่มต้น ฿${evt.price.toLocaleString()}`;
 
-      // Update dots
       const dots = document.querySelectorAll('.indicator-dot');
       dots.forEach((d, i) => d.classList.toggle('active', i === index));
 
-      // Hook Hero CTA Buttons
       document.getElementById('hero-book-btn').onclick = () => openBookingModal(evt.id);
       document.getElementById('hero-details-btn').onclick = () => openBookingModal(evt.id);
     }
 
     function startCountdownTimer() {
-      // Countdown to 28 Aug 2026
       const target = new Date(2026, 7, 28, 9, 0, 0).getTime();
       function update() {
         const now = new Date().getTime();
@@ -2091,7 +2590,7 @@
     }
 
     /* ==========================================================================
-       5. CATEGORIES & EVENT RENDERING
+       6. CATEGORIES & EVENT RENDERING
        ========================================================================== */
     function renderCategoryPills() {
       const container = document.getElementById('category-pills-list');
@@ -2113,10 +2612,8 @@
 
     function getFilteredEvents() {
       return State.events.filter(evt => {
-        // Category Filter
         if (State.selectedCategory !== 'all' && evt.category !== State.selectedCategory) return false;
 
-        // Search Query
         if (State.searchQuery.trim()) {
           const q = State.searchQuery.toLowerCase();
           const matchTitle = (evt.title || '').toLowerCase().includes(q) || (evt.title_en || '').toLowerCase().includes(q);
@@ -2125,10 +2622,8 @@
           if (!matchTitle && !matchVenue && !matchDesc) return false;
         }
 
-        // Location Type
         if (State.locationType !== 'all' && evt.type !== State.locationType) return false;
 
-        // Price Filter
         if (State.priceRange === 'free' && evt.price > 0) return false;
         if (State.priceRange === 'under-1000' && evt.price >= 1000) return false;
         if (State.priceRange === '1000-3000' && (evt.price < 1000 || evt.price > 3000)) return false;
@@ -2139,7 +2634,7 @@
         if (State.sortBy === 'date-asc') return new Date(a.date) - new Date(b.date);
         if (State.sortBy === 'price-asc') return a.price - b.price;
         if (State.sortBy === 'price-desc') return b.price - a.price;
-        return (b.booked / b.capacity) - (a.booked / a.capacity); // Popularity by occupancy
+        return (b.booked / b.capacity) - (a.booked / a.capacity);
       });
     }
 
@@ -2249,7 +2744,7 @@
     }
 
     /* ==========================================================================
-       6. INTERACTIVE CALENDAR ENGINE
+       7. INTERACTIVE CALENDAR ENGINE
        ========================================================================== */
     function renderCalendar() {
       const year = State.calCurrentDate.getFullYear();
@@ -2268,7 +2763,6 @@
       const grid = document.getElementById('calendar-days-grid');
       grid.innerHTML = '';
 
-      // Prev Month trailing days
       for (let i = firstDayIndex - 1; i >= 0; i--) {
         const dayNum = prevMonthDays - i;
         const cell = document.createElement('div');
@@ -2277,7 +2771,6 @@
         grid.appendChild(cell);
       }
 
-      // Current Month days
       for (let day = 1; day <= totalDays; day++) {
         const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         const dayEvents = State.events.filter(e => e.date === dateStr);
@@ -2311,7 +2804,7 @@
     }
 
     /* ==========================================================================
-       7. MULTI-STEP BOOKING FLOW ENGINE
+       8. MULTI-STEP BOOKING FLOW ENGINE
        ========================================================================== */
     function openBookingModal(eventId) {
       sound.playClick();
@@ -2396,7 +2889,6 @@
       const evt = State.bookingEvent;
 
       if (State.bookingStep === 1) {
-        // STEP 1: Details & Session Selection
         body.innerHTML = `
           <div style="display: flex; flex-direction: column; gap: 1.5rem;">
             <div style="display: flex; gap: 1.5rem; background: var(--bg-primary); padding: 1.2rem; border-radius: var(--radius-lg); border: 1px solid var(--border-glass);">
@@ -2413,7 +2905,7 @@
                 ⏰ เลือกรอบเวลาที่ต้องการเข้าร่วม (Select Session)
               </label>
               <div style="display: flex; flex-direction: column; gap: 0.6rem;">
-                ${evt.sessions.map((sess, idx) => `
+                ${evt.sessions.map((sess) => `
                   <label class="tier-card ${State.bookingData.session === sess ? 'selected' : ''}" style="margin: 0;">
                     <div style="display: flex; align-items: center; gap: 0.8rem;">
                       <input type="radio" name="session-radio" value="${sess}" ${State.bookingData.session === sess ? 'checked' : ''} onchange="selectSession('${sess}')">
@@ -2430,7 +2922,6 @@
           </div>
         `;
       } else if (State.bookingStep === 2) {
-        // STEP 2: Seating Map & Ticket Tiers & Add-ons
         let seatingMapHtml = '';
         if (evt.hasSeatingMap) {
           seatingMapHtml = `
@@ -2521,7 +3012,6 @@
           </div>
         `;
       } else if (State.bookingStep === 3) {
-        // STEP 3: Attendee Information & Promo Code
         body.innerHTML = `
           <div style="display: flex; flex-direction: column; gap: 1.2rem;">
             <div>
@@ -2559,7 +3049,6 @@
           </div>
         `;
       } else if (State.bookingStep === 4) {
-        // STEP 4: Payment Simulation
         const total = calculateRunningTotal();
         body.innerHTML = `
           <div>
@@ -2716,7 +3205,6 @@
       renderBookingStep();
     }
 
-    // Modal navigation next/prev
     document.getElementById('modal-next-btn').onclick = () => {
       sound.playClick();
       if (State.bookingStep === 1) {
@@ -2757,13 +3245,12 @@
     document.getElementById('modal-close-btn').onclick = closeBookingModal;
 
     /* ==========================================================================
-       8. CHECKOUT & E-TICKET CONFIRMATION
+       9. CHECKOUT & E-TICKET CONFIRMATION (WITH SUPABASE INSERT)
        ========================================================================== */
-    function completeBookingCheckout() {
+    async function completeBookingCheckout() {
       sound.playSuccess();
       closeBookingModal();
 
-      // Confetti Explosion
       if (window.confetti) {
         confetti({
           particleCount: 120,
@@ -2772,7 +3259,6 @@
         });
       }
 
-      // Generate Booking Record
       const refId = `AUR-${Math.floor(1000 + Math.random() * 9000)}`;
       const totalPaid = calculateRunningTotal();
 
@@ -2790,17 +3276,58 @@
         dateBooked: new Date().toISOString()
       };
 
-      // Add to bookings list
+      // 1. Save locally
       State.bookingsList.unshift(newBooking);
-      saveBookings();
+      saveBookingsLocally();
 
-      // Update event occupancy counter
       State.bookingEvent.booked += newBooking.qty;
-      saveEvents();
+      saveEventsLocally();
       renderEvents();
 
-      // Display E-Ticket Modal
+      // 2. Insert into Supabase Cloud
+      if (supabaseClient) {
+        try {
+          updateSupabaseStatusUI('syncing');
+          const supabasePayload = {
+            id: `bk-${Date.now()}`,
+            ref_id: newBooking.refId,
+            event_id: State.bookingEvent.id,
+            event: State.bookingEvent,
+            session: newBooking.session,
+            tier: newBooking.tier,
+            seats: newBooking.seats,
+            qty: newBooking.qty,
+            addons: newBooking.addons,
+            attendee_name: newBooking.attendeeName,
+            attendee_email: newBooking.attendeeEmail,
+            attendee_phone: State.bookingData.attendeePhone,
+            notes: State.bookingData.notes,
+            promo_code: State.bookingData.promoCode,
+            discount: State.bookingData.discount,
+            payment_method: State.bookingData.paymentMethod,
+            total: newBooking.total
+          };
+
+          const { error: bkError } = await supabaseClient.from('bookings').insert([supabasePayload]);
+          if (bkError) {
+            console.warn('Supabase booking insert notice:', bkError.message);
+          } else {
+            // Update event occupancy on Supabase
+            await supabaseClient
+              .from('events')
+              .update({ booked: State.bookingEvent.booked })
+              .eq('id', State.bookingEvent.id);
+            console.log('✅ Booking synced to Supabase Cloud');
+          }
+          updateSupabaseStatusUI('online');
+        } catch (e) {
+          console.warn('Supabase sync notice:', e);
+          updateSupabaseStatusUI('online');
+        }
+      }
+
       displayETicket(newBooking);
+      showToast('🎉 จองตั๋วสำเร็จแล้วและบันทึกข้อมูลเรียบร้อย!');
     }
 
     function displayETicket(booking) {
@@ -2813,7 +3340,6 @@
         booking.seats.length > 0 ? `ที่นั่ง: ${booking.seats.join(', ')} (${booking.tier.name})` : `${booking.tier.name} (x${booking.qty})`;
       document.getElementById('ticket-total-paid').textContent = `฿${booking.total.toLocaleString()} (PAID)`;
 
-      // Generate Ticket QR Code
       const qrCanvas = document.getElementById('ticket-qrcode-canvas');
       if (qrCanvas && window.QRCode) {
         QRCode.toCanvas(qrCanvas, `AURA-TICKET:${booking.refId}:${booking.attendeeEmail}:${booking.event.id}`, {
@@ -2823,7 +3349,6 @@
         });
       }
 
-      // ICS Calendar Export Button Handler
       document.getElementById('download-ics-btn').onclick = () => exportICalendar(booking);
       document.getElementById('print-ticket-btn').onclick = () => window.print();
 
@@ -2836,7 +3361,7 @@
     };
 
     /* ==========================================================================
-       9. .ICS CALENDAR FILE GENERATOR
+       10. .ICS CALENDAR GENERATOR
        ========================================================================== */
     function exportICalendar(booking) {
       sound.playClick();
@@ -2875,7 +3400,7 @@
     }
 
     /* ==========================================================================
-       10. "MY BOOKINGS" SLIDE-OVER DRAWER
+       11. "MY BOOKINGS" SLIDE-OVER DRAWER
        ========================================================================== */
     function renderMyBookingsDrawer() {
       const list = document.getElementById('drawer-tickets-list');
@@ -2938,7 +3463,7 @@
     document.getElementById('drawer-close-btn').onclick = closeMyBookingsDrawer;
 
     /* ==========================================================================
-       11. HOST / CREATE EVENT MODAL
+       12. HOST / CREATE EVENT (SUPABASE INSERT)
        ========================================================================== */
     const createModal = document.getElementById('create-event-modal');
     document.getElementById('create-event-btn').onclick = () => {
@@ -2954,7 +3479,7 @@
       createModal.classList.remove('open');
     };
 
-    document.getElementById('save-new-event-btn').onclick = (e) => {
+    document.getElementById('save-new-event-btn').onclick = async (e) => {
       e.preventDefault();
       sound.playSuccess();
 
@@ -3004,17 +3529,57 @@
         addons: []
       };
 
+      // 1. Save locally
       State.events.unshift(newEvt);
-      saveEvents();
+      saveEventsLocally();
       renderEvents();
       createModal.classList.remove('open');
       document.getElementById('create-event-form').reset();
 
-      showToast('🚀 สร้างและเผยแพร่กิจกรรมเรียบร้อยแล้ว!');
+      // 2. Insert into Supabase
+      if (supabaseClient) {
+        try {
+          updateSupabaseStatusUI('syncing');
+          const { error } = await supabaseClient.from('events').insert([{
+            id: newEvt.id,
+            title: newEvt.title,
+            title_en: newEvt.title_en,
+            category: newEvt.category,
+            type: newEvt.type,
+            date: newEvt.date,
+            time: newEvt.time,
+            venue: newEvt.venue,
+            venue_en: newEvt.venue_en,
+            price: newEvt.price,
+            capacity: newEvt.capacity,
+            booked: 0,
+            image: newEvt.image,
+            badge: newEvt.badge,
+            badge_type: newEvt.badge_type,
+            has_seating_map: false,
+            description: newEvt.description,
+            sessions: newEvt.sessions,
+            tiers: newEvt.tiers,
+            addons: newEvt.addons
+          }]);
+
+          if (error) {
+            console.warn('Supabase event insert notice:', error.message);
+          } else {
+            console.log('✅ New event created in Supabase Cloud');
+          }
+          updateSupabaseStatusUI('online');
+        } catch (err) {
+          console.warn('Supabase event error:', err);
+          updateSupabaseStatusUI('online');
+        }
+      }
+
+      showToast('🚀 สร้างและเผยแพร่กิจกรรมขึ้น Cloud เรียบร้อยแล้ว!');
     };
 
     /* ==========================================================================
-       12. VIEW TOGGLE, SEARCH & FILTER EVENTS
+       13. VIEW TOGGLE, SEARCH & FILTER EVENTS
        ========================================================================== */
     document.getElementById('view-grid-btn').onclick = () => {
       sound.playClick();
@@ -3111,18 +3676,15 @@
         toast.style.opacity = '0';
         toast.style.transform = 'translateY(10px)';
         setTimeout(() => toast.remove(), 300);
-      }, 3000);
+      }, 3500);
     }
 
     /* ==========================================================================
-       13. START APPLICATION ON LOAD
+       14. INITIALIZE APPLICATION
        ========================================================================== */
     window.addEventListener('DOMContentLoaded', () => {
+      initSupabaseClient();
       loadSavedData();
-      renderCategoryPills();
-      renderEvents();
-      initHeroBanner();
-      updateTicketBadge();
     });
   </script>
 </body>

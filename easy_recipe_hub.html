@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Easy Recipe Hub - รวมสูตรอาหารหอพักและเครื่องดื่มทำง่าย</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for Modal */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Smooth Modal Animation */
+        @keyframes modalPop {
+            0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-modal-pop {
+            animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-orange-50/40 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-orange-100 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="resetFilters()">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-400 to-rose-500 flex items-center justify-center text-white shadow-md shadow-orange-200">
+                    <i class="fa-solid fa-utensils text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold bg-gradient-to-r from-orange-600 to-rose-500 bg-clip-text text-transparent leading-tight">Easy Recipe Hub</h1>
+                    <p class="text-[11px] text-slate-500 hidden sm:block">รวมสูตรอาหารหอพัก & เครื่องดื่มทำง่าย</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="openAiModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-medium bg-gradient-to-r from-indigo-500 to-purple-600 text-white hover:from-indigo-600 hover:to-purple-700 transition-all shadow-sm shadow-indigo-200">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span class="hidden sm:inline">AI คิดเมนู</span>
+                </button>
+                <button id="favFilterBtn" onclick="toggleFavoriteFilter()" class="flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-medium border border-slate-200 bg-white text-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all shadow-sm">
+                    <i class="fa-regular fa-heart"></i>
+                    <span class="hidden sm:inline">เมนูโปรด</span>
+                    <span id="favCount" class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded-full font-semibold">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero & Search Section -->
+    <section class="relative overflow-hidden bg-gradient-to-b from-orange-100/70 via-amber-50/50 to-transparent pt-8 pb-6 sm:pt-12 sm:pb-8">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 text-orange-600 text-xs font-semibold shadow-sm border border-orange-100 mb-4">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> มีอะไรในตู้เย็น ก็ทำกินได้!
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-bold text-slate-800 mb-3 leading-snug">
+                ค้นหาเมนูอร่อย ทำง่ายใน <span class="text-orange-500">ไม่กี่นาที</span>
+            </h2>
+            <p class="text-slate-600 text-sm sm:text-base max-w-2xl mx-auto mb-6">
+                เหมาะสำหรับชาวหอและนักศึกษา พิมพ์ชื่อเมนูหรือ <strong>วัตถุดิบที่มี</strong> เพื่อค้นหาสูตรอาหารและเครื่องดื่มพร้อมวิธีทำทีละขั้นตอน
+            </p>
+
+            <!-- Search Bar -->
+            <div class="relative max-w-2xl mx-auto">
+                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                    <i class="fa-solid fa-magnifying-glass text-lg"></i>
+                </div>
+                <input
+                    type="text"
+                    id="searchInput"
+                    oninput="filterRecipes()"
+                    placeholder="ค้นหาชื่อเมนู หรือวัตถุดิบ เช่น ไข่, มาม่า, นม, กาแฟ, ขนมปัง..."
+                    class="w-full pl-12 pr-12 py-3.5 sm:py-4 rounded-2xl bg-white border border-orange-200/80 shadow-lg shadow-orange-100/60 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 text-slate-700 placeholder-slate-400 text-sm sm:text-base transition-all"
+                >
+                <button
+                    id="clearSearchBtn"
+                    onclick="clearSearch()"
+                    class="hidden absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                    title="ล้างคำค้นหา"
+                >
+                    <i class="fa-solid fa-circle-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Quick Ingredient Chips -->
+            <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+                <span class="text-xs text-slate-500 mr-1">วัตถุดิบยอดฮิต:</span>
+                <button onclick="quickSearch('ไข่')" class="px-3 py-1 rounded-full bg-white hover:bg-orange-500 hover:text-white text-slate-600 text-xs font-medium border border-slate-200 shadow-sm transition-all">🥚 ไข่</button>
+                <button onclick="quickSearch('มาม่า')" class="px-3 py-1 rounded-full bg-white hover:bg-orange-500 hover:text-white text-slate-600 text-xs font-medium border border-slate-200 shadow-sm transition-all">🍜 มาม่า</button>
+                <button onclick="quickSearch('ขนมปัง')" class="px-3 py-1 rounded-full bg-white hover:bg-orange-500 hover:text-white text-slate-600 text-xs font-medium border border-slate-200 shadow-sm transition-all">🍞 ขนมปัง</button>
+                <button onclick="quickSearch('นมสด')" class="px-3 py-1 rounded-full bg-white hover:bg-orange-500 hover:text-white text-slate-600 text-xs font-medium border border-slate-200 shadow-sm transition-all">🥛 นมสด</button>
+                <button onclick="quickSearch('กาแฟ')" class="px-3 py-1 rounded-full bg-white hover:bg-orange-500 hover:text-white text-slate-600 text-xs font-medium border border-slate-200 shadow-sm transition-all">☕ กาแฟ</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+        <!-- Category Filter Tabs & Result Count -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-wrap items-center gap-2" id="categoryTabs">
+                <button data-category="all" onclick="setCategory('all')" class="cat-btn px-4 py-2 rounded-xl text-sm font-medium bg-orange-500 text-white shadow-md shadow-orange-200 transition-all">
+                    ทั้งหมด
+                </button>
+                <button data-category="food" onclick="setCategory('food')" class="cat-btn px-4 py-2 rounded-xl text-sm font-medium bg-white text-slate-600 border border-slate-200 hover:border-orange-300 hover:text-orange-600 transition-all">
+                    🍳 อาหารหอพัก
+                </button>
+                <button data-category="drink" onclick="setCategory('drink')" class="cat-btn px-4 py-2 rounded-xl text-sm font-medium bg-white text-slate-600 border border-slate-200 hover:border-orange-300 hover:text-orange-600 transition-all">
+                    🧋 เครื่องดื่ม
+                </button>
+                <button data-category="dessert" onclick="setCategory('dessert')" class="cat-btn px-4 py-2 rounded-xl text-sm font-medium bg-white text-slate-600 border border-slate-200 hover:border-orange-300 hover:text-orange-600 transition-all">
+                    🍰 ของหวานทำง่าย
+                </button>
+            </div>
+
+            <div class="text-sm text-slate-500">
+                พบ <span id="resultCount" class="font-semibold text-orange-600">0</span> เมนู
+            </div>
+        </div>
+
+        <!-- Recipe Cards Grid -->
+        <div id="recipeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Cards will be dynamically inserted here -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-16 px-4 bg-white rounded-3xl border border-dashed border-slate-300 mt-4">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-orange-50 text-orange-400 flex items-center justify-center text-3xl">
+                <i class="fa-solid fa-bowl-rice"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-slate-700 mb-1">ไม่พบเมนูที่ตรงกับการค้นหา</h3>
+            <p class="text-slate-500 text-sm mb-5">ลองเปลี่ยนคำค้นหาหรือล้างตัวกรองเพื่อดูเมนูทั้งหมด</p>
+            <button onclick="resetFilters()" class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium shadow-sm transition-all">
+                แสดงเมนูทั้งหมด
+            </button>
+        </div>
+    </main>
+
+    <!-- Recipe Detail Modal -->
+    <div id="recipeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true">
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onclick="closeModal()"></div>
+
+        <!-- Modal Panel -->
+        <div class="relative w-full max-w-2xl max-h-[90vh] bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-modal-pop">
+            <!-- Top Image Header -->
+            <div class="relative h-56 sm:h-64 shrink-0 bg-slate-200">
+                <img id="modalImage" src="" alt="" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+
+                <!-- Close Button -->
+                <button onclick="closeModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-700 flex items-center justify-center shadow-md transition-all">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+
+                <!-- Favorite Toggle in Modal -->
+                <button id="modalFavBtn" class="absolute top-4 left-4 w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-md transition-all">
+                    <i class="fa-regular fa-heart text-slate-600"></i>
+                </button>
+
+                <!-- Title & Badges -->
+                <div class="absolute bottom-4 left-5 right-5 text-white">
+                    <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                        <span id="modalCategory" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-500 text-white"></span>
+                        <span id="modalTime" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/20 backdrop-blur-md text-white flex items-center gap-1"></span>
+                        <span id="modalDifficulty" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/20 backdrop-blur-md text-white"></span>
+                    </div>
+                    <h3 id="modalTitle" class="text-xl sm:text-2xl font-bold leading-tight"></h3>
+                </div>
+            </div>
+
+            <!-- Scrollable Content -->
+            <div class="p-5 sm:p-6 overflow-y-auto custom-scrollbar space-y-6">
+                <!-- Description -->
+                <p id="modalDesc" class="text-slate-600 text-sm sm:text-base leading-relaxed"></p>
+
+                <!-- Ingredients Section -->
+                <div class="bg-orange-50/70 rounded-2xl p-4 sm:p-5 border border-orange-100">
+                    <h4 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-basket-shopping text-orange-500"></i> วัตถุดิบที่ต้องเตรียม
+                    </h4>
+                    <ul id="modalIngredients" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-slate-700">
+                        <!-- Ingredients inserted here -->
+                    </ul>
+                </div>
+
+                <!-- Steps Section -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-list-check text-orange-500"></i> วิธีทำทีละขั้นตอน
+                        </h4>
+                        <span class="text-xs text-slate-400">คลิกเพื่อติ๊กเมื่อทำเสร็จ</span>
+                    </div>
+                    <div id="modalSteps" class="space-y-3">
+                        <!-- Steps inserted here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between shrink-0">
+                <span class="text-xs text-slate-500"><i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i> เคล็ดลับ: สามารถปรับรสชาติได้ตามชอบ</span>
+                <button onclick="closeModal()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium transition-all">
+                    ปิดหน้าต่าง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Recipe Generator Modal (Gemini API) -->
+    <div id="aiModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeAiModal()"></div>
+        <div class="relative w-full max-w-xl max-h-[90vh] bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-modal-pop">
+            <!-- Header -->
+            <div class="px-6 py-4 bg-gradient-to-r from-indigo-500 to-purple-600 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
+                    <div>
+                        <h3 class="font-bold text-base sm:text-lg leading-tight">AI ช่วยคิดเมนู (Gemini)</h3>
+                        <p class="text-[11px] text-indigo-100">พิมพ์วัตถุดิบที่มี แล้วให้ AI ออกแบบสูตรอาหารหอพักให้คุณ</p>
+                    </div>
+                </div>
+                <button onclick="closeAiModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-all">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="p-5 sm:p-6 overflow-y-auto custom-scrollbar space-y-4">
+                <!-- API Key Input (เก็บใน localStorage ไม่หลุดขึ้น GitHub) -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">
+                        <i class="fa-solid fa-key text-indigo-500 mr-1"></i> Gemini API Key (เก็บไว้ในเบราว์เซอร์ของคุณเท่านั้น)
+                    </label>
+                    <input type="password" id="geminiApiKey" placeholder="วาง API Key ที่นี่ (AIzaSy...)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                </div>
+
+                <!-- Ingredients Input -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">
+                        วัตถุดิบที่มีในตู้เย็น
+                    </label>
+                    <textarea id="aiIngredients" rows="2" placeholder="เช่น มีไข่ไก่ 2 ฟอง, ไส้กรอก, ข้าวสวย, ซอสปรุงรส, ไมโครเวฟ..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"></textarea>
+                </div>
+
+                <button id="aiGenerateBtn" onclick="generateAiRecipe()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white text-sm font-semibold shadow-md transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-sparkles"></i> ให้ Gemini คิดเมนูให้เลย!
+                </button>
+
+                <!-- AI Output Result -->
+                <div id="aiResult" class="hidden bg-indigo-50/60 border border-indigo-100 rounded-2xl p-4 text-sm text-slate-700 whitespace-pre-line leading-relaxed"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200/80 py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-slate-500">
+            <p>© 2026 <span class="font-semibold text-slate-700">Easy Recipe Hub</span> — โครงงานวิชาการพัฒนาระบบร่วมกันด้วยแพลตฟอร์ม (21901-2012)</p>
+            <p>พัฒนาและเผยแพร่บน <span class="text-orange-600 font-medium">GitHub Pages</span></p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-800 text-white text-sm px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 transition-all">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMsg">บันทึกแล้ว</span>
+    </div>
+
+    <script>
+        // ข้อมูลสูตรอาหารและเครื่องดื่มทั้งหมด
+        const recipes = [
+            {
+                id: 1,
+                title: "มาม่าผัดไข่ข้นชีส",
+                category: "food",
+                categoryLabel: "อาหารหอพัก",
+                time: "10 นาที",
+                difficulty: "ง่ายมาก",
+                image: "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=800&q=80",
+                description: "เมนูยอดฮิตประจำหอพัก เพิ่มความนัวด้วยไข่ข้นเยิ้มๆ และชีสแผ่นละลายหอมๆ ทำง่ายในกระทะไฟฟ้าหรือหม้อใบเดียว",
+                ingredients: ["มาม่า (รสต้มยำหรือหมูสับ) 1 ซอง", "ไข่ไก่ 2 ฟอง", "ชีสแผ่น 1 แผ่น", "นมสดเล็กน้อย 2 ช้อนโต๊ะ", "น้ำเปล่าสำหรับลวกเส้น", "ต้นหอมซอย (ตกแต่ง)"],
+                steps: [
+                    "ต้มน้ำให้เดือด นำเส้นมาม่าลงไปลวกประมาณ 2 นาทีให้เส้นพอนุ่ม แล้วตักขึ้นพักไว้ (เก็บน้ำลวกไว้เล็กน้อย)",
+                    "ตอกไข่ไก่ 2 ฟอง ใส่นมสดลงไป ตีให้พอเข้ากันเพื่อความนุ่มละมุน",
+                    "นำเส้นมาม่าลงผัดกับผงปรุงรสครึ่งซองและน้ำลวกเส้นเล็กน้อยในกระทะไฟอ่อน",
+                    "เทไข่ที่เตรียมไว้ลงไป วางชีสแผ่นด้านบน แล้วปิดฝาอบไว้ประมาณ 1-2 นาทีจนไข่สุกเยิ้ม",
+                    "ตักใส่จาน โรยต้นหอมซอย พร้อมเสิร์ฟร้อนๆ!"
+                ]
+            },
+            {
+                id: 2,
+                title: "ข้าวไข่ข้นกุ้ง / ปูอัด",
+                category: "food",
+                categoryLabel: "อาหารหอพัก",
+                time: "8 นาที",
+                difficulty: "ง่ายมาก",
+                image: "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=800&q=80",
+                description: "เมนูสิ้นคิดที่อร่อยเกินคาด ไข่นุ่มละลายในปาก ทานคู่กับข้าวสวยร้อนๆ และซอสพริกหรือพริกน้ำปลา",
+                ingredients: ["ข้าวสวย 1 จาน", "ไข่ไก่ 2 ฟอง", "ปูอัดฉีกหรือกุ้งลวก 4-5 ชิ้น", "นมสด 2 ช้อนโต๊ะ", "ซอสปรุงรส 1 ช้อนชา", "น้ำมันหรือเนย 1 ช้อนชา"],
+                steps: [
+                    "ตอกไข่ใส่ชาม เติมนมสดและซอสปรุงรส ตีเบาๆ ให้เข้ากัน",
+                    "ตั้งกระทะไฟอ่อน ใส่เนยหรือน้ำมันเล็กน้อย รอจนเริ่มละลายทั่วกระทะ",
+                    "เทไข่ลงไป เมื่อขอบไข่เริ่มสุกให้ค่อยๆ ตะล่อมไข่เบาๆ ให้เป็นคลื่น",
+                    "วางปูอัดหรือกุ้งลงบนไข่ที่ยังเยิ้มอยู่ รออีก 15 วินาทีแล้วปิดไฟ",
+                    "ตักสไลด์ลงบนข้าวสวยร้อนๆ เสิร์ฟคู่กับซอสที่ชอบ"
+                ]
+            },
+            {
+                id: 3,
+                title: "ขนมปังพิซซ่าไมโครเวฟ",
+                category: "food",
+                categoryLabel: "อาหารหอพัก",
+                time: "5 นาที",
+                difficulty: "ง่ายมาก",
+                image: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80",
+                description: "หิวดึกเมื่อไหร่ก็ทำได้! ไม่ต้องมีเตาอบ ใช้แค่ไมโครเวฟก็ได้พิซซ่าชีสยืดๆ หอมกรุ่นใน 5 นาที",
+                ingredients: ["ขนมปังแผ่นหนา 2 แผ่น", "ซอสมะเขือเทศ 2 ช้อนโต๊ะ", "ไส้กรอกหั่นแว่น 1-2 ชิ้น", "ชีสแผ่นหรือมอสซาเรลล่าชีส", "ออริกาโน่ (ถ้ามี)"],
+                steps: [
+                    "ทาซอสมะเขือเทศให้ทั่วแผ่นขนมปังทั้งสองแผ่น",
+                    "วางไส้กรอกหั่นแว่นลงไปให้ทั่ว",
+                    "โปะด้วยชีสตามชอบ โรยผงออริกาโน่เพิ่มความหอม",
+                    "นำเข้าไมโครเวฟความร้อนปานกลาง (600-800W) ประมาณ 1.5 - 2 นาที จนชีสละลาย",
+                    "นำออกจากไมโครเวฟ พักให้อุ่นเล็กน้อยแล้วทานได้เลย"
+                ]
+            },
+            {
+                id: 4,
+                title: "กาแฟส้ม (Americano Orange)",
+                category: "drink",
+                categoryLabel: "เครื่องดื่ม",
+                time: "3 นาที",
+                difficulty: "ง่ายมาก",
+                image: "https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=800&q=80",
+                description: "เครื่องดื่มยอดฮิตปลุกความสดชื่นยามเช้า หอมเข้มกาแฟตัดกับความเปรี้ยวหวานของน้ำส้มแท้ๆ",
+                ingredients: ["กาแฟสำเร็จรูป 1-2 ช้อนชา", "น้ำร้อน 40 มล.", "น้ำส้มคั้น 150 มล.", "น้ำแข็ง 1 แก้ว", "ส้มฝานสำหรับตกแต่ง"],
+                steps: [
+                    "ชงกาแฟสำเร็จรูปกับน้ำร้อน คนให้ละลายเข้ากันดี แล้วพักไว้เล็กน้อย",
+                    "ใส่น้ำแข็งลงในแก้วให้เต็ม",
+                    "เทน้ำส้มคั้นลงไปประมาณ 3/4 ของแก้ว",
+                    "ค่อยๆ รินน้ำกาแฟที่ชงไว้ลงด้านบน (เทผ่านช้อนจะช่วยให้แยกชั้นสวยงาม)",
+                    "ตกแต่งด้วยส้มฝาน พร้อมดื่มเพิ่มความสดชื่น!"
+                ]
+            },
+            {
+                id: 5,
+                title: "นมสดคาราเมลน้ำแข็ง",
+                category: "drink",
+                categoryLabel: "เครื่องดื่ม",
+                time: "4 นาที",
+                difficulty: "ง่ายมาก",
+                image: "https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=800&q=80",
+                description: "เมนูหวานหอมละมุน ทำง่ายกว่าที่คิด ประหยัดกว่าซื้อร้านคาเฟ่ แค่มีนมสดกับไซรัปคาราเมล",
+                ingredients: ["นมสดรสจืด 180 มล.", "ไซรัปคาราเมล 2 ช้อนโต๊ะ", "นมข้นหวาน 1 ช้อนโต๊ะ", "น้ำแข็ง 1 แก้ว"],
+                steps: [
+                    "บีบหรือราดไซรัปคาราเมลรอบๆ ขอบแก้วด้านในให้เป็นลายสวยงาม",
+                    "ใส่น้ำแข็งให้เต็มแก้ว",
+                    "ผสมนมสดกับนมข้นหวานคนให้เข้ากัน แล้วเทลงในแก้ว",
+                    "ราดไซรัปคาราเมลเพิ่มด้านบนอีกเล็กน้อย พร้อมเสิร์ฟ"
+                ]
+            },
+            {
+                id: 6,
+                title: "มัทฉะลาเต้เย็น (Matcha Latte)",
+                category: "drink",
+                categoryLabel: "เครื่องดื่ม",
+                time: "5 นาที",
+                difficulty: "ปานกลาง",
+                image: "https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=800&q=80",
+                description: "ชาเขียวเข้มข้นหอมกรุ่น ตัดกับนมสดเย็นๆ ชื่นใจ แยกชั้นสวยเหมือนสั่งจากคาเฟ่ดัง",
+                ingredients: ["ผงมัทฉะ 1-2 ช้อนชา", "น้ำร้อน 50 มล.", "นมสดรสจืด 150 มล.", "น้ำผึ้งหรือน้ำเชื่อม 1-2 ช้อนชา", "น้ำแข็ง 1 แก้ว"],
+                steps: [
+                    "ละลายผงมัทฉะกับน้ำร้อน ตีหรือคนให้เข้ากันจนไม่มีเม็ดแป้งหลงเหลือ",
+                    "เติมนมสดและน้ำผึ้งลงในแก้วเปล่า คนให้เข้ากันแล้วใส่น้ำแข็งให้เต็ม",
+                    "ค่อยๆ เทน้ำชาเขียวมัทฉะลงด้านบนเพื่อความสวยงาม",
+                    "ก่อนดื่มคนให้เข้ากัน ฟินสุดๆ!"
+                ]
+            },
+            {
+                id: 7,
+                title: "เค้กกล้วยหอมไมโครเวฟ (Mug Cake)",
+                category: "dessert",
+                categoryLabel: "ของหวานทำง่าย",
+                time: "5 นาที",
+                difficulty: "ง่ายมาก",
+                image: "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=800&q=80",
+                description: "อยากกินขนมหวานแต่ไม่มีเตาอบ แค่มีแก้วมัคกับไมโครเวฟก็ได้เค้กนุ่มๆ หอมกล้วยหอมทันใจ",
+                ingredients: ["กล้วยหอมสุก 1/2 ลูก", "ไข่ไก่ 1 ฟอง", "นมสด 2 ช้อนโต๊ะ", "แป้งสาลีอเนกประสงค์ 3 ช้อนโต๊ะ", "น้ำตาลทราย 1 ช้อนโต๊ะ", "ผงฟู 1/4 ช้อนชา"],
+                steps: [
+                    "บดกล้วยหอมในแก้วมัคที่เข้าไมโครเวฟได้ให้ละเอียด",
+                    "ตอกไข่ไก่ ใส่นมสด และน้ำตาลทรายลงไป คนให้เข้ากัน",
+                    "เติมแป้งสาลีและผงฟูลงไป คนจนส่วนผสมเนียนเป็นเนื้อเดียวกัน",
+                    "นำเข้าไมโครเวฟไฟแรงประมาณ 1.5 - 2 นาที (สังเกตว่าเค้กฟูขึ้นและสุก)",
+                    "พักให้คลายร้อนสักครู่ สามารถโรยน้ำตาลไอซิ่งหรือราดน้ำผึ้งทานคู่กันได้"
+                ]
+            },
+            {
+                id: 8,
+                title: "โทสต์ขนมปังเนยนมน้ำผึ้ง",
+                category: "dessert",
+                categoryLabel: "ของหวานทำง่าย",
+                time: "7 นาที",
+                difficulty: "ง่ายมาก",
+                image: "https://images.unsplash.com/photo-1484723091739-30a097e8f929?auto=format&fit=crop&w=800&q=80",
+                description: "ของหวานสุดคลาสสิก กรอบนอกนุ่มใน หอมเนยละลาย ราดน้ำผึ้งและนมข้นหวานฉ่ำๆ",
+                ingredients: ["ขนมปังแผ่นหนา 2 แผ่น", "เนยสดเค็ม 2 ช้อนโต๊ะ", "น้ำผึ้ง 1-2 ช้อนโต๊ะ", "นมข้นหวานตามชอบ", "กล้วยหอม (หั่นแว่นตกแต่ง)"],
+                steps: [
+                    "หั่นขนมปังเป็นตารางแต่ไม่ขาดจากกัน เพื่อให้เนยซึมเข้าไปด้านใน",
+                    "ตั้งกระทะไฟอ่อน ใส่เนยลงไปครึ่งหนึ่ง แล้วนำขนมปังลงจี่ให้เหลืองกรอบทั้งสองด้าน",
+                    "นำขนมปังใส่จาน ทาเนยที่เหลือขณะยังร้อนอยู่ให้เนยละลาย",
+                    "เรียงกล้วยหอมหั่นแว่นด้านบน ราดด้วยน้ำผึ้งและนมข้นหวาน พร้อมเสิร์ฟ!"
+                ]
+            },
+            {
+                id: 9,
+                title: "ข้าวผัดกิมจิหมูสับ / ไส้กรอก",
+                category: "food",
+                categoryLabel: "อาหารหอพัก",
+                time: "12 นาที",
+                difficulty: "ปานกลาง",
+                image: "https://images.unsplash.com/photo-1580651315530-69c8e0026377?auto=format&fit=crop&w=800&q=80",
+                description: "ข้าวผัดสไตล์เกาหลีรสชาติจัดจ้าน เปรี้ยวเผ็ดกำลังดี ทำกินเองที่หอได้ง่ายๆ วัตถุดิบหาซื้อได้ตามร้านสะดวกซื้อ",
+                ingredients: ["ข้าวสวยเย็น 1 ถ้วย", "กิมจิ 1/2 ถ้วย (พร้อมน้ำกิมจิเล็กน้อย)", "ไส้กรอกหรือหมูสับตามชอบ", "ไข่ไก่ 1 ฟอง (ทำไข่ดาว)", "น้ำมันพืช 1 ช้อนโต๊ะ", "สาหร่ายโรยข้าว (ถ้ามี)"],
+                steps: [
+                    "ตั้งกระทะใส่น้ำมัน ผัดไส้กรอกหรือหมูสับให้สุกหอม",
+                    "ใส่กิมจิลงไปผัดให้เข้ากันประมาณ 1 นาที",
+                    "ใส่ข้าวสวยและน้ำกิมจิลงไป ผัดคลุกเคล้าให้เม็ดข้าวเคลือบสีสวยทั่วกัน",
+                    "ปรุงรสเพิ่มด้วยซีอิ๊วขาวเล็กน้อยตามชอบ แล้วตักใส่จาน",
+                    "ทอดไข่ดาวเยิ้มๆ วางโปะด้านบน โรยสาหร่าย พร้อมอร่อยสไตล์เกาหลี!"
+                ]
+            }
+        ];
+
+        // สถานะของแอป (State)
+        let currentCategory = 'all';
+        let showFavoritesOnly = false;
+        let favorites = JSON.parse(localStorage.getItem('easyRecipeFavs') || '[]');
+        let currentModalRecipeId = null;
+
+        // ฟังก์ชันเริ่มต้นเมื่อโหลดหน้าเว็บ
+        document.addEventListener('DOMContentLoaded', () => {
+            updateFavCount();
+            renderRecipes(recipes);
+
+            // ปิด Modal เมื่อกดปุ่ม ESC
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeModal();
+                    closeAiModal();
+                }
+            });
+
+            // โหลด API Key ที่เคยบันทึกไว้ (ถ้ามี)
+            const savedKey = localStorage.getItem('geminiApiKey');
+            if (savedKey) {
+                const keyInput = document.getElementById('geminiApiKey');
+                if (keyInput) keyInput.value = savedKey;
+            }
+        });
+
+        // แสดงการ์ดเมนูทั้งหมด
+        function renderRecipes(list) {
+            const grid = document.getElementById('recipeGrid');
+            const emptyState = document.getElementById('emptyState');
+            const resultCount = document.getElementById('resultCount');
+
+            resultCount.textContent = list.length;
+
+            if (list.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            grid.innerHTML = list.map(recipe => {
+                const isFav = favorites.includes(recipe.id);
+                const fallbackImg = `https://placehold.co/800x500/ffedd5/ea580c?text=${encodeURIComponent(recipe.title)}`;
+
+                return `
+                    <article class="group bg-white rounded-3xl overflow-hidden border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-orange-100/80 hover:-translate-y-1 transition-all duration-300 flex flex-col">
+                        <!-- Image -->
+                        <div class="relative h-48 overflow-hidden bg-slate-100 cursor-pointer" onclick="openModal(${recipe.id})">
+                            <img
+                                src="${recipe.image}"
+                                alt="${recipe.title}"
+                                onerror="this.onerror=null; this.src='${fallbackImg}';"
+                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            >
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
+                            
+                            <!-- Category Badge -->
+                            <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold bg-white/95 text-orange-600 shadow-sm">
+                                ${recipe.categoryLabel}
+                            </span>
+
+                            <!-- Favorite Button -->
+                            <button
+                                onclick="event.stopPropagation(); toggleFavorite(${recipe.id})"
+                                class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-sm transition-all"
+                                title="${isFav ? 'นำออกจากเมนูโปรด' : 'บันทึกเป็นเมนูโปรด'}"
+                            >
+                                <i class="${isFav ? 'fa-solid fa-heart text-rose-500' : 'fa-regular fa-heart text-slate-500'}"></i>
+                            </button>
+
+                            <!-- Time Badge -->
+                            <span class="absolute bottom-3 left-3 px-2.5 py-1 rounded-full text-xs font-medium bg-black/55 backdrop-blur-sm text-white flex items-center gap-1.5">
+                                <i class="fa-regular fa-clock"></i> ${recipe.time}
+                            </span>
+                        </div>
+
+                        <!-- Content -->
+                        <div class="p-5 flex-1 flex flex-col">
+                            <h3 class="text-lg font-bold text-slate-800 mb-1.5 group-hover:text-orange-600 transition-colors cursor-pointer" onclick="openModal(${recipe.id})">
+                                ${recipe.title}
+                            </h3>
+                            <p class="text-slate-500 text-sm line-clamp-2 mb-4 flex-1">
+                                ${recipe.description}
+                            </p>
+
+                            <!-- Ingredients Tags (Show first 3) -->
+                            <div class="flex flex-wrap gap-1.5 mb-4">
+                                ${recipe.ingredients.slice(0, 3).map(ing => `
+                                    <span class="px-2.5 py-0.5 rounded-lg bg-orange-50 text-orange-700 text-xs border border-orange-100">
+                                        ${ing.split(' ')[0]}
+                                    </span>
+                                `).join('')}
+                                ${recipe.ingredients.length > 3 ? `
+                                    <span class="px-2 py-0.5 rounded-lg bg-slate-50 text-slate-500 text-xs">
+                                        +${recipe.ingredients.length - 3}
+                                    </span>
+                                ` : ''}
+                            </div>
+
+                            <!-- Action Button -->
+                            <button
+                                onclick="openModal(${recipe.id})"
+                                class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-orange-500 text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+                            >
+                                <span>ดูวิธีทำ</span>
+                                <i class="fa-solid fa-arrow-right text-xs"></i>
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // กรองเมนูตามคำค้นหา, หมวดหมู่ และเมนูโปรด
+        function filterRecipes() {
+            const searchInput = document.getElementById('searchInput');
+            const clearBtn = document.getElementById('clearSearchBtn');
+            const query = searchInput.value.trim().toLowerCase();
+
+            // แสดง/ซ่อนปุ่มล้างคำค้นหา
+            if (query.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+
+            const filtered = recipes.filter(recipe => {
+                // เช็กหมวดหมู่
+                const matchCategory = currentCategory === 'all' || recipe.category === currentCategory;
+                // เช็กเมนูโปรด
+                const matchFav = !showFavoritesOnly || favorites.includes(recipe.id);
+                // เช็กคำค้นหา (ค้นจากชื่อเมนู, คำอธิบาย หรือวัตถุดิบ)
+                const matchQuery = !query ||
+                    recipe.title.toLowerCase().includes(query) ||
+                    recipe.description.toLowerCase().includes(query) ||
+                    recipe.ingredients.some(ing => ing.toLowerCase().includes(query));
+
+                return matchCategory && matchFav && matchQuery;
+            });
+
+            renderRecipes(filtered);
+        }
+
+        // เปลี่ยนหมวดหมู่
+        function setCategory(category) {
+            currentCategory = category;
+
+            // อัปเดตสไตล์ปุ่มแท็บ
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.category === category) {
+                    btn.className = 'cat-btn px-4 py-2 rounded-xl text-sm font-medium bg-orange-500 text-white shadow-md shadow-orange-200 transition-all';
+                } else {
+                    btn.className = 'cat-btn px-4 py-2 rounded-xl text-sm font-medium bg-white text-slate-600 border border-slate-200 hover:border-orange-300 hover:text-orange-600 transition-all';
+                }
+            });
+
+            filterRecipes();
+        }
+
+        // ค้นหาด่วนจากปุ่มวัตถุดิบยอดฮิต
+        function quickSearch(keyword) {
+            const searchInput = document.getElementById('searchInput');
+            searchInput.value = keyword;
+            filterRecipes();
+            searchInput.focus();
+        }
+
+        // ล้างคำค้นหา
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            filterRecipes();
+        }
+
+        // รีเซ็ตตัวกรองทั้งหมด
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            showFavoritesOnly = false;
+            updateFavFilterBtnStyle();
+            setCategory('all');
+        }
+
+        // บันทึก / ยกเลิกเมนูโปรด
+        function toggleFavorite(id) {
+            const idx = favorites.indexOf(id);
+            if (idx === -1) {
+                favorites.push(id);
+                showToast('เพิ่มในเมนูโปรดแล้ว ❤️');
+            } else {
+                favorites.splice(idx, 1);
+                showToast('นำออกจากเมนูโปรดแล้ว');
+            }
+            localStorage.setItem('easyRecipeFavs', JSON.stringify(favorites));
+            updateFavCount();
+            filterRecipes();
+
+            // อัปเดตไอคอนใน Modal ถ้ากำลังเปิดอยู่
+            if (currentModalRecipeId === id) {
+                updateModalFavBtn(id);
+            }
+        }
+
+        // กรองเฉพาะเมนูโปรด
+        function toggleFavoriteFilter() {
+            showFavoritesOnly = !showFavoritesOnly;
+            updateFavFilterBtnStyle();
+            filterRecipes();
+        }
+
+        function updateFavFilterBtnStyle() {
+            const btn = document.getElementById('favFilterBtn');
+            if (showFavoritesOnly) {
+                btn.className = 'flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-medium border border-rose-300 bg-rose-50 text-rose-600 transition-all shadow-sm';
+                btn.querySelector('i').className = 'fa-solid fa-heart text-rose-500';
+            } else {
+                btn.className = 'flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-medium border border-slate-200 bg-white text-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all shadow-sm';
+                btn.querySelector('i').className = 'fa-regular fa-heart';
+            }
+        }
+
+        function updateFavCount() {
+            document.getElementById('favCount').textContent = favorites.length;
+        }
+
+        // เปิดหน้าต่าง Modal แสดงวิธีทำ
+        function openModal(id) {
+            const recipe = recipes.find(r => r.id === id);
+            if (!recipe) return;
+
+            currentModalRecipeId = id;
+            const modal = document.getElementById('recipeModal');
+            const fallbackImg = `https://placehold.co/800x500/ffedd5/ea580c?text=${encodeURIComponent(recipe.title)}`;
+
+            const imgEl = document.getElementById('modalImage');
+            imgEl.src = recipe.image;
+            imgEl.onerror = () => { imgEl.src = fallbackImg; };
+
+            document.getElementById('modalTitle').textContent = recipe.title;
+            document.getElementById('modalCategory').textContent = recipe.categoryLabel;
+            document.getElementById('modalTime').innerHTML = `<i class="fa-regular fa-clock"></i> ${recipe.time}`;
+            document.getElementById('modalDifficulty').textContent = `ความยาก: ${recipe.difficulty}`;
+            document.getElementById('modalDesc').textContent = recipe.description;
+
+            updateModalFavBtn(id);
+
+            // รายการวัตถุดิบ
+            const ingList = document.getElementById('modalIngredients');
+            ingList.innerHTML = recipe.ingredients.map(ing => `
+                <li class="flex items-start gap-2">
+                    <i class="fa-solid fa-circle-check text-orange-400 mt-1 text-xs shrink-0"></i>
+                    <span>${ing}</span>
+                </li>
+            `).join('');
+
+            // ขั้นตอนการทำ (กดติ๊กได้)
+            const stepsContainer = document.getElementById('modalSteps');
+            stepsContainer.innerHTML = recipe.steps.map((step, index) => `
+                <div onclick="toggleStepDone(this)" class="step-item cursor-pointer flex items-start gap-3.5 p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-orange-300 transition-all select-none">
+                    <div class="step-badge w-7 h-7 rounded-full bg-orange-100 text-orange-600 font-bold text-sm flex items-center justify-center shrink-0 transition-colors">
+                        ${index + 1}
+                    </div>
+                    <p class="step-text text-sm text-slate-700 leading-relaxed pt-0.5 transition-all">${step}</p>
+                </div>
+            `).join('');
+
+            modal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        // อัปเดตปุ่มหัวใจใน Modal
+        function updateModalFavBtn(id) {
+            const btn = document.getElementById('modalFavBtn');
+            const isFav = favorites.includes(id);
+            btn.onclick = () => toggleFavorite(id);
+            btn.innerHTML = isFav
+                ? '<i class="fa-solid fa-heart text-rose-500"></i>'
+                : '<i class="fa-regular fa-heart text-slate-600"></i>';
+        }
+
+        // สลับสถานะทำขั้นตอนเสร็จแล้ว
+        function toggleStepDone(el) {
+            const badge = el.querySelector('.step-badge');
+            const text = el.querySelector('.step-text');
+            const isDone = el.classList.toggle('bg-emerald-50');
+            el.classList.toggle('border-emerald-200', isDone);
+            el.classList.toggle('bg-white', !isDone);
+            el.classList.toggle('border-slate-200', !isDone);
+
+            if (isDone) {
+                badge.classList.remove('bg-orange-100', 'text-orange-600');
+                badge.classList.add('bg-emerald-500', 'text-white');
+                badge.innerHTML = '<i class="fa-solid fa-check text-xs"></i>';
+                text.classList.add('line-through', 'text-slate-400');
+            } else {
+                const index = Array.from(el.parentNode.children).indexOf(el) + 1;
+                badge.classList.add('bg-orange-100', 'text-orange-600');
+                badge.classList.remove('bg-emerald-500', 'text-white');
+                badge.textContent = index;
+                text.classList.remove('line-through', 'text-slate-400');
+            }
+        }
+
+        // ปิด Modal
+        function closeModal() {
+            document.getElementById('recipeModal').classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+            currentModalRecipeId = null;
+        }
+
+        // เปิด-ปิด Modal ของ AI
+        function openAiModal() {
+            document.getElementById('aiModal').classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closeAiModal() {
+            document.getElementById('aiModal').classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        // เรียกใช้งาน Gemini API เพื่อคิดสูตรอาหาร
+        async function generateAiRecipe() {
+            const apiKeyInput = document.getElementById('geminiApiKey').value.trim();
+            const ingredients = document.getElementById('aiIngredients').value.trim();
+            const resultBox = document.getElementById('aiResult');
+            const btn = document.getElementById('aiGenerateBtn');
+
+            if (!apiKeyInput) {
+                showToast('กรุณากรอก Gemini API Key ก่อนใช้งาน');
+                return;
+            }
+            if (!ingredients) {
+                showToast('กรุณาพิมพ์วัตถุดิบที่มีก่อนนะครับ');
+                return;
+            }
+
+            // บันทึก Key ไว้ในเครื่องผู้ใช้ (ไม่ส่งขึ้น GitHub)
+            localStorage.setItem('geminiApiKey', apiKeyInput);
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังให้ AI คิดเมนู...';
+            resultBox.classList.remove('hidden');
+            resultBox.textContent = 'กำลังสร้างสูตรอาหารอร่อยๆ ให้คุณ...';
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKeyInput}`;
+            const prompt = `คุณคือเชฟอาหารหอพัก ช่วยคิด 1 เมนูอาหารหรือเครื่องดื่มทำง่ายๆ จากวัตถุดิบต่อไปนี้: "${ingredients}"\n\nตอบกลับเป็นภาษาไทยแบบอ่านง่าย แบ่งเป็นหัวข้อ:\n1. ชื่อเมนู\n2. วัตถุดิบที่ใช้\n3. วิธีทำทีละขั้นตอน\n4. เคล็ดลับความอร่อย`;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }]
+                    })
+                });
+
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error?.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ Gemini API');
+                }
+
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text || 'ไม่สามารถสร้างสูตรได้ ลองใหม่อีกครั้ง';
+                resultBox.textContent = text;
+            } catch (error) {
+                resultBox.textContent = `❌ เกิดข้อผิดพลาด: ${error.message}\n(กรุณาตรวจสอบว่า API Key ถูกต้อง)`;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-sparkles"></i> ให้ Gemini คิดเมนูให้เลย!';
+            }
+        }
+
+        // แสดง Toast แจ้งเตือนสั้นๆ
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2200);
+        }
+    </script>
+</body>
+</html>
